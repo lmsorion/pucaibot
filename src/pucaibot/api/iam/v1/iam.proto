@@ -1,0 +1,35 @@
+syntax = "proto3";
+
+package pucaibot.iam.v1;
+
+import "common/v1/common.proto";
+
+service Iam {
+  rpc Login(LoginRequest) returns (LoginResponse);
+  rpc Logout(TokenRequest) returns (pucaibot.common.v1.Empty);
+  rpc Introspect(TokenRequest) returns (pucaibot.common.v1.User);
+  rpc Heartbeat(TokenRequest) returns (HeartbeatResponse);
+  rpc GetMe(pucaibot.common.v1.Empty) returns (MeResponse);
+  rpc ChangePassword(ChangePasswordRequest) returns (pucaibot.common.v1.Empty);
+  rpc BindConnection(BindConnectionRequest) returns (pucaibot.common.v1.User);
+  rpc ReportLink(ReportLinkRequest) returns (pucaibot.common.v1.Empty);
+}
+
+message TokenRequest { string token = 1; }
+message LoginRequest { string username = 1; string password = 2; }
+message LoginResponse {
+  string token = 1;
+  pucaibot.common.v1.User user = 2;
+  string auth_source = 3;
+  int32 heartbeat_seconds = 4;
+  string ws_path = 5;
+}
+message HeartbeatResponse { int32 next_heartbeat_seconds = 1; }
+message MeResponse { pucaibot.common.v1.User user = 1; bool ws_connected = 2; }
+message ChangePasswordRequest {
+  string old_password = 1;
+  string new_password = 2;
+  string new_password_confirm = 3;
+}
+message BindConnectionRequest { string token = 1; string conn_id = 2; }
+message ReportLinkRequest { string conn_id = 1; bool alive = 2; }

@@ -1,0 +1,9 @@
+src/pucaibot/pb/
+deploy/k8s/local/
+__pycache__/
+.pytest_cache/
+*.pyc
+
+# Machine-specific credentials and one-off edit helpers
+deploy/k8s/config/common.yaml
+.mcp-ui-*.py

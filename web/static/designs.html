@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<script src="/auth-boot.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PUC AI Bot · 方案设计</title>
+<link rel="icon" href="/favicon.png" type="image/png" />
+<link rel="stylesheet" href="/css/app.css" />
+<link rel="stylesheet" href="/css/shell.css" />
+<link rel="stylesheet" href="/css/designs.css?v=4" />
+<script src="/vendor/analysis-markdown/marked.umd.js" defer></script>
+<script src="/vendor/analysis-markdown/purify.min.js" defer></script>
+<script src="/designs.js?v=5" defer></script>
+</head>
+<body class="app-shell" data-nav="designs">
+<script src="/js/shell.js"></script>
+<main class="ui-page designs-page">
+  <header class="ui-page-heading">
+    <h1 class="ui-title">方案设计</h1>
+    <button class="ui-btn ui-btn-primary" id="designUpload" type="button" disabled>上传方案</button>
+  </header>
+  <form class="ui-panel design-search" id="designSearch" role="search">
+    <input class="ui-field" id="designQuery" type="search" maxlength="200" placeholder="搜索标题或文件名" aria-label="搜索方案" />
+    <button class="ui-btn" type="submit">搜索</button>
+  </form>
+  <div class="design-export" id="designSelectedExport"></div>
+  <p class="design-status" id="designChangeStatus" role="status"></p>
+  <p class="design-status" id="designListStatus" role="status">正在加载方案…</p>
+  <div class="design-list" id="designList" aria-label="设计方案" aria-busy="true"></div>
+</main>
+
+<dialog class="ui-panel design-reader" id="designReader" aria-labelledby="designTitle">
+  <header class="design-reader-header">
+    <div>
+      <h2 class="ui-title" id="designTitle">方案预览</h2>
+      <p class="design-meta" id="designMetadata"></p>
+    <select class="ui-field" id="designDocumentSelect" aria-label="选择方案文档" hidden></select>
+    </div>
+    <form class="design-actions" method="dialog">
+      <a class="ui-btn" id="designDownload" download>下载原文件</a>
+      <button class="ui-btn" id="designClosePreview" autofocus>关闭</button>
+    </form>
+  </header>
+  <div class="design-reader-scroll" id="designReaderScroll">
+    <p class="design-status" id="designPreviewStatus" role="status"></p>
+    <div class="design-document" id="designDocument" hidden>
+      <details class="design-toc" id="designOutline" open hidden>
+        <summary>本文目录</summary>
+        <nav aria-label="本文目录"><ol id="designOutlineItems"></ol></nav>
+      </details>
+      <article class="design-markdown" id="designMarkdown" aria-label="方案正文"></article>
+      <section class="design-attachments" id="designAttachments" aria-labelledby="designAttachmentTitle" hidden>
+        <h3 id="designAttachmentTitle">附件</h3>
+        <ul id="designAttachmentList"></ul>
+      </section>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="ui-panel design-dialog" id="designMutation" aria-labelledby="designMutationTitle">
+  <form id="designMutationForm">
+    <header class="ui-card-head"><h2 id="designMutationTitle">方案操作</h2></header>
+    <div class="ui-card-body design-dialog-body">
+      <div class="design-actions" id="designEditChoices" hidden>
+        <button class="ui-btn" id="designRename" type="button">改名</button>
+        <button class="ui-btn" id="designEditTags" type="button">编辑分类</button>
+        <button class="ui-btn" id="designEditSource" type="button">编辑正文</button>
+      </div>
+      <div class="ui-form-item" id="designNameField" hidden>
+        <label class="ui-label" for="designName">方案标题</label>
+        <input class="ui-field" id="designName" type="text" maxlength="200" disabled />
+      </div>
+      <div id="designFileField" hidden>
+        <button class="drop design-drop" id="designDrop" type="button" aria-describedby="designFileHint">
+          <strong>拖拽或点击选择方案文件</strong>
+          <span class="hint" id="designFileHint">支持 Markdown 和包含图片的 ZIP 压缩包。</span>
+        </button>
+        <input id="designFile" type="file" multiple accept=".md,.markdown,.zip" hidden />
+        <p class="design-file-name" id="designPendingFile" role="status"></p>
+      </div>
+      <div class="ui-form-item" id="designAttachmentField" hidden>
+        <label class="ui-label" for="designAttachmentFiles">附件（选填）</label>
+        <input class="ui-field" id="designAttachmentFiles" type="file" multiple aria-describedby="designAttachmentHint" disabled />
+        <p class="design-meta" id="designAttachmentHint">可同时选择多个文件。</p>
+        <ul class="design-pending-attachments" id="designPendingAttachments" aria-label="待上传附件" hidden></ul>
+      </div>
+      <fieldset class="design-tags" id="designTagFields" hidden disabled>
+        <legend>方案分类（选填）</legend>
+        <div class="ui-form-item" id="designBaseVersionField">
+          <label class="ui-label" for="designBranch">主分支</label>
+          <select class="ui-field" id="designBranch"></select>
+        </div>
+        <div class="ui-form-item">
+          <label class="ui-label" for="designProject">项目</label>
+          <div class="design-project-search">
+            <input class="ui-field" id="designProjectQuery" type="search" maxlength="200" placeholder="搜索项目" aria-label="搜索项目" />
+            <button class="ui-btn" id="designFindProject" type="button">搜索</button>
+          </div>
+          <select class="ui-field" id="designProject"></select>
+          <div class="design-project-pages" id="designProjectPages" hidden>
+            <button class="ui-btn ui-btn-sm" id="designProjectPrevious" type="button">上一页</button>
+            <span class="muted" id="designProjectPage" role="status"></span>
+            <button class="ui-btn ui-btn-sm" id="designProjectNext" type="button">下一页</button>
+          </div>
+        </div>
+        <div class="ui-form-item">
+          <label class="ui-label" for="designBaseVersion">基础版本</label>
+          <select class="ui-field" id="designBaseVersion"></select>
+        </div>
+        <p class="design-status" id="designTagStatus" role="status"></p>
+      </fieldset>
+      <div class="ui-form-item" id="designSourceField" hidden>
+        <label class="ui-label" for="designSource">Markdown 正文</label>
+        <textarea id="designSource" rows="14" spellcheck="false" disabled></textarea>
+      </div>
+      <p id="designDeletePrompt" hidden></p>
+      <p class="design-status" id="designMutationStatus" role="status"></p>
+    </div>
+    <footer class="design-actions">
+      <button class="ui-btn" id="designCancel" type="button">取消</button>
+      <button class="ui-btn ui-btn-primary" id="designSubmit" type="submit">保存</button>
+    </footer>
+  </form>
+</dialog>
+
+<dialog class="ui-panel design-image-dialog" id="designImageDialog" aria-label="查看方案图片">
+  <form method="dialog"><button class="ui-btn" autofocus>关闭图片</button></form>
+  <img id="designImage" alt="" />
+</dialog>
+</body>
+</html>

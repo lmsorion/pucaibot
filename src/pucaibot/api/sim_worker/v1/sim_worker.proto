@@ -1,0 +1,14 @@
+syntax = "proto3";
+package pucaibot.sim_worker.v1;
+import "common/v1/common.proto";
+service SimWorker {
+  rpc Spawn(SpawnRequest) returns (pucaibot.common.v1.Empty);
+  rpc Stop(StopRequest) returns (pucaibot.common.v1.Empty);
+}
+message SpawnRequest {
+  string session_id = 1;
+  string tool_id = 2;
+  int32 port = 3;
+  string public_host = 4;
+}
+message StopRequest { string session_id = 1; }

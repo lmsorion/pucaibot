@@ -1,0 +1,17 @@
+syntax = "proto3";
+package pucaibot.note.v1;
+import "common/v1/common.proto";
+service Note {
+  rpc ListPersonal(Json) returns (Json);
+  rpc CreatePersonal(Json) returns (Json);
+  rpc UpdatePersonal(Json) returns (Json);
+  rpc DeletePersonal(pucaibot.common.v1.IdRequest) returns (Json);
+  rpc ListBot(pucaibot.common.v1.Empty) returns (Json);
+  rpc GetBot(pucaibot.common.v1.IdRequest) returns (Json);
+  rpc CreateBot(Json) returns (Json);
+  rpc UpdateBot(Json) returns (Json);
+  rpc DeleteBot(pucaibot.common.v1.IdRequest) returns (Json);
+  rpc MergeBot(Json) returns (Json);
+  rpc PublishToKnowledge(Json) returns (Json);
+}
+message Json { string payload = 1; }

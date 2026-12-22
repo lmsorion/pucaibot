@@ -1,0 +1,10 @@
+syntax = "proto3";
+package pucaibot.llm.v1;
+import "common/v1/common.proto";
+service Llm {
+  rpc Probe(pucaibot.common.v1.Empty) returns (pucaibot.common.v1.ProbeResult);
+  rpc Complete(Json) returns (stream CompleteEvent);
+  rpc Embed(Json) returns (Json);
+}
+message Json { string payload = 1; }
+message CompleteEvent { string kind = 1; string text = 2; string tool_name = 3; string arguments_json = 4; }

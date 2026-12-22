@@ -1,0 +1,14 @@
+grpcio
+grpcio-tools
+grpcio-health-checking
+fastapi
+uvicorn
+websockets
+httpx
+python-multipart
+protobuf
+psycopg[binary]
+redis
+paramiko
+pika
+pymupdf

@@ -1,0 +1,106 @@
+/*
+ * author:AI_orion
+ * 文档型页面（知识库、工具、小记、建议、设置）的公共排布：分区卡片间距，以及「条目列表」这种可就地编辑的卡片。
+ * 分区卡片写法：<div class="sec ui-panel"><div class="h">标题</div><div class="b">内容</div></div>
+ */
+.admin-page .sec {
+  margin-block-end: 16px;
+}
+
+.admin-page .sec:last-child {
+  margin-block-end: 0;
+}
+
+.admin-page :is(.ui-description, .b, .modal) {
+  overflow-wrap: anywhere;
+}
+
+.admin-page .who {
+  min-inline-size: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+/* author:AI_orion 表单里的文本控件默认占满一行；工具条里的控件由各自的 flex 规则决定宽度 */
+.admin-page .ui-field {
+  inline-size: 100%;
+}
+
+/* author:AI_orion 用 :where 保持低优先级，.ok / .err / .run 的颜色（app.css）才能盖过默认灰色 */
+:where(.admin-page) :where(.msg, .list-msg, .purpose-msg) {
+  min-block-size: 20px;
+  margin-block-start: 8px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.admin-page :is(.msg, .list-msg, .purpose-msg):empty {
+  min-block-size: 0;
+  margin: 0;
+}
+
+/* author:AI_orion 条目列表：小记、建议等一条一卡，点「编辑」后在卡内就地改 */
+.collection-page .item {
+  margin-block-end: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  overflow-wrap: anywhere;
+  transition: border-color .12s;
+}
+
+.collection-page .item:last-child {
+  margin-block-end: 0;
+}
+
+.collection-page .item:hover {
+  border-color: var(--line-strong);
+}
+
+.collection-page .item.editing {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+
+.collection-page .meta,
+.collection-page .actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.collection-page .meta {
+  margin-block-end: 8px;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.collection-page .actions {
+  margin-block-start: 10px;
+}
+
+.collection-page .item .content {
+  font-size: var(--text-md);
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+
+.collection-page .edit-box {
+  display: none;
+}
+
+.collection-page .item.editing :is(.content, .actions-view) {
+  display: none;
+}
+
+.collection-page .item.editing .edit-box {
+  display: block;
+}
+
+.collection-page .edit-box :is(input[type=text], textarea) {
+  inline-size: 100%;
+}

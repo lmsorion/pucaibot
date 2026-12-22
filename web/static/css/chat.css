@@ -1,0 +1,375 @@
+/*
+ * author:AI_orion
+ * 知识问答页的版面：中间对话列、右侧检索与会话面板、底部运行日志。
+ * 对话列里的标题栏、消息、输入框写在 conversation.css。
+ */
+.chat-page {
+  display: flex;
+  flex-direction: column;
+  block-size: 100vh;
+  block-size: 100dvh;
+}
+
+.chat-page .app {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1fr) clamp(260px, 22vw, 320px);
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+.chat-context-link {
+  display: none;
+}
+
+.msg .imgs,
+.kb-search-imgs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: 8px;
+}
+
+.msg .imgs img,
+.kb-search-imgs img {
+  inline-size: auto;
+  max-inline-size: min(100%, 176px);
+  block-size: auto;
+  max-block-size: 176px;
+  object-fit: contain;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+}
+
+.stream .card {
+  align-self: flex-start;
+  inline-size: min(100%, 540px);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  font-size: var(--text-sm);
+}
+
+.card .hd {
+  padding: 8px 14px;
+  border-block-end: 1px solid var(--line);
+  font-weight: 600;
+}
+
+.card.confirm .hd { background: var(--warn-soft); color: var(--warn); }
+.card.result .hd { background: var(--ok-soft); color: var(--ok); }
+.card.result.is-error .hd { background: var(--danger-soft); color: var(--danger); }
+
+.card .bd {
+  padding: 12px 14px;
+}
+
+.kv {
+  display: grid;
+  grid-template-columns: minmax(48px, auto) minmax(0, 1fr);
+  align-items: start;
+  gap: 6px 10px;
+  margin-block-end: 10px;
+}
+
+.kv .lb {
+  color: var(--muted);
+}
+
+.risk {
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  margin-block-end: 10px;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: var(--text-xs);
+}
+
+.confirm-dock {
+  display: none;
+  flex: 0 1 auto;
+  min-block-size: 0;
+  max-block-size: min(30vh, 240px);
+  padding-block: 12px;
+  overflow-y: auto;
+  border-block-start: 1px solid var(--warn-line);
+  background: var(--panel);
+  overflow-wrap: anywhere;
+}
+
+.confirm-dock.show {
+  display: block;
+}
+
+.confirm-dock-title {
+  margin-block-end: 4px;
+  color: var(--warn);
+  font-weight: 650;
+}
+
+.confirm-dock-summary,
+.confirm-dock-tool {
+  margin-block-end: 4px;
+}
+
+.confirm-dock-tool {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.confirm-dock.executing .confirm-dock-title,
+.confirm-dock.executing .risk {
+  color: var(--ok);
+}
+
+.confirm-dock.executing .risk {
+  background: var(--ok-soft);
+}
+
+.attachbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.attachbar:empty {
+  display: none;
+}
+
+.thumb {
+  position: relative;
+  inline-size: 52px;
+  block-size: 52px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel2);
+}
+
+.thumb img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+
+.thumb .rm {
+  position: absolute;
+  inset: -6px -6px auto auto;
+  display: grid;
+  place-items: center;
+  inline-size: 20px;
+  block-size: 20px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--text);
+  font: 12px/1 var(--font-ui);
+  cursor: pointer;
+}
+
+.thumb .rm:hover {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+/* author:AI_orion 右侧面板：检索命中、当前会话、服务状态 */
+.ctx {
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding: 18px 16px;
+  overflow-y: auto;
+  border-inline-start: 1px solid var(--line);
+  background: var(--panel);
+  overflow-wrap: anywhere;
+}
+
+.context-section + .context-section {
+  margin-block-start: 22px;
+}
+
+.ctx h2 {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  letter-spacing: .04em;
+}
+
+.ctx .box {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel2);
+  font-size: var(--text-sm);
+}
+
+.cand {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cand + .cand {
+  margin-block-start: 8px;
+  padding-block-start: 8px;
+  border-block-start: 1px solid var(--line);
+}
+
+.cand > * {
+  min-inline-size: 0;
+}
+
+.cand .tag {
+  flex: none;
+}
+
+.cand .m,
+.ctx .empty {
+  color: var(--muted);
+}
+
+.ctx .pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ctx .who {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+/* author:AI_orion 运行日志：默认收起，只占底部一行 */
+.log-dock {
+  flex: none;
+  border-block-start: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.log-dock-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 5px var(--chat-gutter);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.log-dock-head .ttl {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.log-dock-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-inline-start: auto;
+}
+
+.log-dock-actions .ui-btn {
+  min-block-size: 24px;
+}
+
+.log-dock-body {
+  max-block-size: min(24vh, 180px);
+  overflow: auto;
+  border-block-start: 1px solid var(--line);
+  background: var(--panel2);
+}
+
+.log-dock.collapsed .log-dock-body {
+  display: none;
+}
+
+#logView {
+  margin: 0;
+  padding: 10px var(--chat-gutter);
+  font: var(--text-xs)/1.55 var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+#logView .err { color: var(--danger); }
+#logView .warn { color: var(--warn); }
+
+.pwd-modal {
+  inline-size: min(100%, 420px);
+}
+
+.pwd-modal > h2 {
+  margin-block-end: 2px;
+}
+
+.pwd-modal .sub,
+.pwd-modal label {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.pwd-modal label {
+  display: block;
+  margin: 14px 0 5px;
+  color: var(--text);
+  font-weight: 500;
+}
+
+.pwd-modal .msg {
+  margin-block-start: 12px;
+  font-size: var(--text-sm);
+}
+
+.pwd-modal .msg:empty {
+  display: none;
+}
+
+/* author:AI_orion 中等宽度：右侧面板排到对话下方，对话列占满一屏，整页可滚动 */
+@media (max-width: 1180px) {
+  .chat-page {
+    block-size: auto;
+  }
+
+  .chat-page .app {
+    display: block;
+  }
+
+  .chat {
+    block-size: calc(100vh - var(--shell-top));
+    block-size: calc(100dvh - var(--shell-top));
+    min-block-size: 420px;
+  }
+
+  .chat-context-link {
+    display: inline-flex;
+  }
+
+  .ctx {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    align-items: start;
+    gap: 16px;
+    padding: 16px var(--chat-gutter);
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--line);
+    scroll-margin-block-start: var(--shell-top);
+  }
+
+  .context-section + .context-section {
+    margin-block-start: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .log-dock-head .hint {
+    display: none;
+  }
+}

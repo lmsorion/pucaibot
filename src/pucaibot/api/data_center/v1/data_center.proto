@@ -1,0 +1,72 @@
+syntax = "proto3";
+
+package pucaibot.data_center.v1;
+
+import "common/v1/common.proto";
+
+service DataCenter {
+  rpc GetStoreStatus(pucaibot.common.v1.Empty) returns (pucaibot.common.v1.StoreStatus);
+  rpc Exec(pucaibot.common.v1.ExecRequest) returns (pucaibot.common.v1.ExecResponse);
+  rpc FtpPut(stream FtpPutRequest) returns (FtpObject);
+  rpc FtpGet(FtpGetRequest) returns (stream pucaibot.common.v1.ByteChunk);
+  rpc FtpDelete(FtpKey) returns (pucaibot.common.v1.Empty);
+  rpc SearchChunkText(ChunkQuery) returns (ChunkHits);
+  rpc ReplaceVectors(ReplaceVectorsRequest) returns (Count);
+  rpc SearchVectors(VectorQuery) returns (VectorHits);
+  rpc DeleteVectors(DeleteVectorsRequest) returns (pucaibot.common.v1.Empty);
+}
+
+message FtpPutRequest {
+  string key = 1;
+  bytes data = 2;
+}
+message FtpObject { string key = 1; int64 size = 2; }
+message FtpGetRequest { string key = 1; int64 offset = 2; int64 length = 3; }
+message FtpKey { string key = 1; }
+message ChunkQuery { string query = 1; int32 top_k = 2; string kind = 3; }
+message ChunkHit {
+  string document_id = 1;
+  int32 ordinal = 2;
+  string filename = 3;
+  string section = 4;
+  string text = 5;
+  string image_key = 6;
+  string kind = 7;
+}
+message ChunkHits { repeated ChunkHit items = 1; }
+message VectorItem {
+  string pk = 1;
+  string doc_id = 2;
+  int32 ordinal = 3;
+  string filename = 4;
+  string kind = 5;
+  string section = 6;
+  string text = 7;
+  string image_key = 8;
+  repeated float vector = 9;
+  string project = 10;
+  string site_version = 11;
+  string guid = 12;
+}
+message ReplaceVectorsRequest {
+  string collection = 1;
+  string doc_id = 2;
+  string filename = 3;
+  repeated VectorItem items = 4;
+}
+message Count { int32 count = 1; }
+message VectorQuery {
+  string collection = 1;
+  repeated float vector = 2;
+  int32 top_k = 3;
+  string kind = 4;
+  string project = 5;
+  string site_version = 6;
+  string query_text = 7;
+}
+message VectorHits { repeated VectorItem items = 1; }
+message DeleteVectorsRequest {
+  string collection = 1;
+  string doc_id = 2;
+  string filename = 3;
+}

@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: version-management-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: version-management-server
+  template:
+    metadata:
+      labels:
+        app: version-management-server
+    spec:
+      containers:
+        - name: version-management-server
+          image: pucaibot/version-management-server:0.1.0
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-m", "pucaibot.services.version_management.main"]
+          envFrom:
+            - configMapRef:
+                name: pucaibot-common
+          env:
+            - name: LEGACY_AIBOT_CONFIG
+              value: /etc/legacy-aibot/config.toml
+          volumeMounts:
+            - name: legacy-aibot-config
+              mountPath: /etc/legacy-aibot
+              readOnly: true
+          ports:
+            - name: http
+              containerPort: 8084
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8084
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: 25m
+              memory: 48Mi
+            limits:
+              cpu: 300m
+              memory: 192Mi
+      volumes:
+        - name: legacy-aibot-config
+          hostPath:
+            path: /opt/pucaibot/config
+            type: Directory
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: version-management-server
+spec:
+  selector:
+    app: version-management-server
+  ports:
+    - name: http
+      port: 8084
+      targetPort: 8084

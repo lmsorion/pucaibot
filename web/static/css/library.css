@@ -1,0 +1,164 @@
+/* author:AI_orion 知识库文档页与工具上传页共用：存储提示、上传步骤、筛选条、文件表、列表加载遮罩 */
+.library-page .storage-hint {
+  margin-block-end: 16px;
+}
+
+/* author:AI_orion 上传步骤：内容整体右移，序号圆点绝对定位在左侧留出的 40px 里 */
+.library-page .step {
+  padding: 16px 0 16px 40px;
+  border-block-end: 1px solid var(--line);
+}
+
+.library-page .step:first-child {
+  padding-block-start: 0;
+}
+
+.library-page .step:last-of-type {
+  padding-block-end: 0;
+  border-block-end: 0;
+}
+
+.library-page .step-h,
+.library-page .library-actions,
+.library-page .doc-filters,
+.library-page .search,
+.library-page .ops {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.library-page .step-h {
+  position: relative;
+  min-block-size: 28px;
+  margin-block-end: 8px;
+  font-weight: 600;
+}
+
+.library-page .step-n {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: -40px;
+  display: grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.library-page .step-h .hint {
+  font-weight: 400;
+}
+
+.library-page .char-count {
+  margin-block-start: 4px;
+  color: var(--faint);
+  font-size: var(--text-xs);
+  text-align: end;
+}
+
+.library-page .char-count.over {
+  color: var(--danger);
+}
+
+.library-page .muted {
+  font-size: var(--text-sm);
+}
+
+.library-page .upload-ok {
+  display: none;
+  margin-block-start: 12px;
+}
+
+.library-page .upload-ok.show {
+  display: block;
+}
+
+.library-page .doc-filters {
+  margin-block-end: 14px;
+}
+
+.library-page :is(.doc-filters, .search) input {
+  flex: 1 1 180px;
+  inline-size: auto;
+  max-inline-size: 320px;
+}
+
+.library-page :is(.library-actions, .doc-filters, .search) select {
+  flex: 0 1 auto;
+  inline-size: auto;
+}
+
+.library-page textarea {
+  min-block-size: 88px;
+}
+
+.library-page .doc-table {
+  table-layout: fixed;
+}
+
+.library-page .fn {
+  display: block;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.library-page .ops {
+  gap: 4px;
+}
+
+.library-page .kind-badge {
+  margin-block-start: 4px;
+}
+
+.library-page .list-box {
+  position: relative;
+  min-block-size: 144px;
+}
+
+.library-page .list-wait {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: none;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--radius);
+  background: rgb(255 255 255 / 82%);
+  color: var(--muted);
+  text-align: center;
+}
+
+.library-page .list-wait.show {
+  display: flex;
+}
+
+.library-page .refresh-note {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.library-page .refresh-note:not(:empty) {
+  margin-block-end: 10px;
+}
+
+@media (max-width: 560px) {
+  .library-page .step {
+    padding-inline-start: 0;
+  }
+
+  .library-page .step-n {
+    position: static;
+  }
+}

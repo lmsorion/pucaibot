@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<script src="/auth-boot.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PUC AI Bot - 建议收集</title>
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="icon" type="image/png" href="/favicon.png" />
+<link rel="stylesheet" href="/css/app.css" />
+<link rel="stylesheet" href="/css/shell.css" />
+<link rel="stylesheet" href="/css/admin.css" />
+<link rel="stylesheet" href="/css/suggestions.css" />
+</head>
+<body class="app-shell admin-page suggestions-page collection-page" data-nav="suggestions">
+<script src="/js/shell.js"></script>
+<main class="ui-page">
+  <header class="ui-page-heading">
+    <div>
+      <h1 class="ui-title">建议收集</h1>
+      <p class="ui-description">登录用户都可以提交建议，新建议默认待处理。发起人和超管可以改内容，标为已完成后不能再改；状态和删除只有超管能操作。</p>
+    </div>
+    <div class="ui-page-actions">
+      <span class="who" id="who"></span>
+    </div>
+  </header>
+
+  <div class="sec ui-panel">
+    <div class="h">提交建议</div>
+    <div class="b">
+      <textarea class="ui-field" id="content" placeholder="写下你的产品建议、体验问题或改进想法…"></textarea>
+      <div class="suggest-actions">
+        <button class="ui-btn ui-btn-primary" type="button" id="createBtn">提交</button>
+        <div class="msg" id="msg"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec ui-panel">
+    <div class="h">全部建议</div>
+    <div class="b">
+      <div class="list-msg" id="listMsg"></div>
+      <div id="list"><div class="muted">加载中…</div></div>
+    </div>
+  </div>
+</main>
+<script src="suggestions.js"></script>
+</body>
+</html>

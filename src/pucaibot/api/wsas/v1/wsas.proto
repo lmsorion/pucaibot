@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+package pucaibot.wsas.v1;
+
+import "common/v1/common.proto";
+
+service Wsas {
+  rpc Publish(PublishRequest) returns (pucaibot.common.v1.Empty);
+  rpc Disconnect(DisconnectRequest) returns (pucaibot.common.v1.Empty);
+}
+
+message PublishRequest {
+  string user_id = 1;
+  string type = 2;
+  string payload_json = 3;
+}
+message DisconnectRequest {
+  string conn_id = 1;
+  string reason = 2;
+}

@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: manuals-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: manuals-server
+  template:
+    metadata:
+      labels:
+        app: manuals-server
+    spec:
+      containers:
+        - name: manuals-server
+          image: pucaibot/manuals-server:0.1.0
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-m", "pucaibot.services.manuals.main"]
+          envFrom:
+            - configMapRef:
+                name: pucaibot-common
+          env:
+            - name: LEGACY_AIBOT_CONFIG
+              value: /etc/legacy-aibot/config.toml
+          volumeMounts:
+            - name: legacy-aibot-config
+              mountPath: /etc/legacy-aibot
+              readOnly: true
+          ports:
+            - name: http
+              containerPort: 8086
+          readinessProbe:
+            httpGet: {path: /health, port: 8086}
+            periodSeconds: 5
+            timeoutSeconds: 2
+          resources:
+            requests: {cpu: 25m, memory: 64Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+      volumes:
+        - name: legacy-aibot-config
+          hostPath: {path: /opt/pucaibot/config, type: Directory}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: manuals-server
+spec:
+  selector: {app: manuals-server}
+  ports:
+    - {name: http, port: 8086, targetPort: 8086}

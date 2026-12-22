@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sim-worker
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: sim-worker
+  template:
+    metadata:
+      labels:
+        app: sim-worker
+    spec:
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      containers:
+        - name: sim-worker
+          image: pucaibot/sim-worker:0.1.0
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-m", "pucaibot.services.sim_worker.main"]
+          envFrom:
+            - configMapRef:
+                name: pucaibot-common
+          env:
+            - name: REDIS_MODE
+              valueFrom:
+                configMapKeyRef:
+                  name: pucaibot-common
+                  key: REDIS_MODE
+            - name: REDIS_ADDRS
+              valueFrom:
+                configMapKeyRef:
+                  name: pucaibot-common
+                  key: REDIS_ADDRS
+            - name: REDIS_PASSWORD
+              valueFrom:
+                configMapKeyRef:
+                  name: pucaibot-common
+                  key: REDIS_PASSWORD
+          ports:
+            - name: grpc
+              containerPort: 18091
+            - name: health
+              containerPort: 19090
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 19090
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          volumeMounts:
+            - name: sim-tools
+              mountPath: /opt/sim/tools
+      # author:AI_orion 工具源码在节点上，会话进程按 tool.toml 启动
+      volumes:
+        - name: sim-tools
+          hostPath:
+            path: /opt/sim/tools
+            type: DirectoryOrCreate

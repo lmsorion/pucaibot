@@ -1,0 +1,58 @@
+syntax = "proto3";
+
+package pucaibot.common.v1;
+
+message Empty {}
+
+message User {
+  string id = 1;
+  string username = 2;
+  string display_name = 3;
+  string role = 4;
+}
+
+message FileChunk {
+  bytes data = 1;
+}
+
+message ByteChunk {
+  bytes data = 1;
+  int64 offset = 2;
+  string content_type = 3;
+  string filename = 4;
+  int64 total = 5;
+  int32 status_code = 6;
+}
+
+message ExecRequest {
+  string op = 1;
+  string payload_json = 2;
+  bool txn = 3;
+}
+
+message ExecResponse {
+  string payload_json = 1;
+}
+
+message StoreItem {
+  string name = 1;
+  string status = 2;
+  string message = 3;
+}
+
+message StoreStatus {
+  repeated StoreItem stores = 1;
+}
+
+message IdRequest {
+  string id = 1;
+}
+
+message NameRequest {
+  string name = 1;
+}
+
+message ProbeResult {
+  string status = 1;
+  string message = 2;
+}

@@ -1,0 +1,515 @@
+/*
+ * author:AI_orion
+ * 镜像管理页的版面：上传（说明与标签 + 镜像文件两栏）、检索（筛选区 + 批量操作条 + 卡片列表）、修改说明弹窗。
+ * 下拉选项框、标签芯片、镜像卡片、打包进度写在 image-library.css。
+ */
+.images-page .ui-page-heading {
+  align-items: flex-end;
+}
+
+.storage-note {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+}
+
+.tab-pane {
+  display: none;
+}
+
+.tab-pane.on {
+  display: block;
+}
+
+/* author:AI_orion 上传：左边填说明，右边选文件并提交；宽度不够时上下排 */
+.upload-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+  align-items: start;
+  gap: 16px;
+}
+
+.upload-files {
+  position: sticky;
+  inset-block-start: calc(var(--shell-top) + 16px);
+}
+
+.images-page .form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.images-page #noteOpTime,
+.note-modal #editOpTime {
+  inline-size: min(100%, 260px);
+}
+
+.tag-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-inline-size: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel2);
+}
+
+.tag-hint {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.65;
+}
+
+.tag-hint strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.tag-pick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 12px 14px;
+}
+
+.tag-pick-grid:empty {
+  display: none;
+}
+
+.pick-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-inline-size: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.pick-lab {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-inline-size: 0;
+  color: var(--text);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.pick-lab .req {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.pick-cell .tag-vals:empty {
+  display: none;
+}
+
+.tag-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding-block-start: 12px;
+  border-block-start: 1px dashed var(--line-strong);
+}
+
+.tag-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+.tag-add input {
+  flex: 1 1 160px;
+  inline-size: 200px;
+}
+
+.tag-suggest .muted {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+#dropLabel {
+  display: block;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+/* author:AI_orion 待传列表：文件名可改，重名时整行标红 */
+.pending {
+  display: flex;
+  flex-direction: column;
+  margin-block-start: 12px;
+}
+
+.pending[hidden] {
+  display: none;
+}
+
+.pend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel2);
+  font-size: var(--text-sm);
+}
+
+.pend + .pend {
+  margin-block-start: 8px;
+}
+
+.pend .name-edit {
+  flex: 1 1 100%;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.pend .sz {
+  flex: 1 1 auto;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.pend .btn {
+  min-block-size: 26px;
+  padding: 1px 10px;
+  font-size: var(--text-xs);
+}
+
+.pend.clash,
+.pend.clash .name-edit {
+  border-color: var(--danger);
+}
+
+.pend :is(.clash-hint, .orig-hint) {
+  flex: 1 1 100%;
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.pend .clash-hint {
+  color: var(--danger);
+}
+
+.images-page .actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-block-start: 12px;
+}
+
+.images-page .bar {
+  display: none;
+  margin-block-start: 12px;
+}
+
+.images-page .bar.on {
+  display: block;
+}
+
+.images-page .msg {
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.images-page .msg:empty {
+  display: none;
+}
+
+#uploadMsg {
+  margin-block-start: 10px;
+}
+
+.upload-files .filter-help {
+  margin-block-start: 14px;
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--line);
+}
+
+/* author:AI_orion 上传结果固定显示在视线顶部，避免只在按钮下方显示而被忽略。 */
+.upload-toast {
+  position: fixed;
+  inset-block-start: 24px;
+  inset-inline-start: calc(var(--nav-w, 0px) + (100vw - var(--nav-w, 0px)) / 2);
+  z-index: var(--layer-toast);
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-inline-size: min(360px, calc(100vw - 32px));
+  max-inline-size: min(520px, calc(100vw - 32px));
+  padding: 13px 14px;
+  border: 1px solid var(--ok-line);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+  box-shadow: var(--shadow-overlay);
+  transform: translateX(-50%);
+}
+
+.upload-toast[hidden] {
+  display: none;
+}
+
+.upload-toast-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: 20px;
+  block-size: 20px;
+  border-radius: 50%;
+  background: var(--ok);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.upload-toast.partial .upload-toast-icon {
+  background: var(--warn);
+}
+
+.upload-toast-copy {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+  min-inline-size: 0;
+}
+
+.upload-toast-copy strong {
+  font-size: var(--text-sm);
+}
+
+.upload-toast-copy span {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+}
+
+.upload-toast-close {
+  flex: none;
+  padding: 0 3px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: 18px/1 var(--font-ui);
+  cursor: pointer;
+}
+
+@media (max-width: 720px) {
+  .upload-toast {
+    inset-block-start: 12px;
+    inset-inline-start: 50%;
+  }
+}
+
+/* author:AI_orion 检索：筛选区占卡片顶部，下面一条批量操作，再下面是结果 */
+.images-page .img-filters {
+  border-start-start-radius: var(--radius-lg);
+  border-start-end-radius: var(--radius-lg);
+  padding: var(--card-pad);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+.filters input[type="search"] {
+  flex: 1 1 220px;
+}
+
+.filters input[type="date"] {
+  flex: 0 1 160px;
+}
+
+.filters .sep {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.filters .date-hint {
+  flex: 1 1 200px;
+}
+
+.filter-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 12px 24px;
+}
+
+.batch-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px var(--card-pad);
+  border-block-end: 1px solid var(--line);
+}
+
+.batch-bar .count {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.batch-bar .img-meta {
+  min-inline-size: 0;
+  padding-inline-start: 12px;
+  border-inline-start: 1px solid var(--line);
+}
+
+.batch-bar .msg {
+  flex: 1 1 100%;
+  font-size: var(--text-xs);
+}
+
+#replaceMsg,
+#replaceBar.on,
+.images-page .search-busy {
+  margin-block: 0 12px;
+}
+
+.glist {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.gmeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block-start: 8px;
+}
+
+.gmeta > span {
+  max-inline-size: 100%;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 400;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.gmeta > span.tag {
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+}
+
+.gmeta b {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.gmeta .tag b {
+  color: inherit;
+}
+
+.gguid {
+  margin-block-start: 6px;
+  color: var(--faint);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.gguid code {
+  font-family: var(--font-mono);
+}
+
+.grow .ops {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+
+.images-page .gcard .btn.icon {
+  flex: none;
+  inline-size: 28px;
+  min-block-size: 28px;
+  padding: 0;
+}
+
+.images-page .gcard .btn.icon svg {
+  inline-size: 15px;
+  block-size: 15px;
+}
+
+/* author:AI_orion 修改说明弹窗 */
+.modal.note-modal {
+  inline-size: min(100%, 680px);
+}
+
+.note-modal .form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.note-modal-name {
+  margin: 0 0 14px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--panel2);
+  font: var(--text-xs)/1.6 var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.note-modal-name:empty {
+  display: none;
+}
+
+.note-modal .msg {
+  margin-block-start: 12px;
+  font-size: var(--text-sm);
+}
+
+.note-modal .msg:empty {
+  display: none;
+}
+
+@media (max-width: 1080px) {
+  .upload-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .upload-files {
+    position: static;
+  }
+}
+
+@media (max-width: 520px) {
+  .batch-bar .img-meta {
+    flex: 1 1 100%;
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+
+  .grow {
+    flex-wrap: wrap;
+  }
+
+  .grow .name {
+    flex-basis: calc(100% - 30px);
+  }
+
+  .grow .ops {
+    margin-inline-start: auto;
+  }
+}

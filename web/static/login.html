@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PUC AI Bot - 登录</title>
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="icon" type="image/png" href="/favicon.png" />
+<link rel="stylesheet" href="/css/app.css" />
+<link rel="stylesheet" href="/css/entry.css?v=6" />
+</head>
+<body class="login-page">
+<main class="login-shell">
+  <canvas class="login-world" id="pelicanScene" aria-hidden="true"></canvas>
+  <picture class="login-poster" aria-hidden="true">
+    <source media="(max-width: 760px)" srcset="/images/pelican-poster-mobile.webp?v=6" />
+    <img src="/images/pelican-poster.webp?v=6" alt="" width="1804" height="900" draggable="false" />
+  </picture>
+  <header class="login-brand"><img src="/favicon.png" alt="" width="36" height="36" />PUC AI Bot</header>
+  <div class="login-main">
+    <div class="login-card">
+      <div class="login-heading">
+        <h1 class="ui-title">登录工作台</h1>
+        <p class="ui-description" id="loginSub">登录后即可访问知识问答、外场助手和模拟工具。</p>
+      </div>
+      <form class="login-form" id="loginForm">
+        <div class="login-label">
+          <label for="username">账号</label>
+          <input id="username" placeholder="工号 / 用户名" autocomplete="username" autocapitalize="none" spellcheck="false" />
+        </div>
+        <div class="login-label">
+          <label for="password">密码</label>
+          <div class="pw-wrap">
+            <input id="password" type="password" placeholder="密码" autocomplete="current-password" />
+            <button class="ui-btn pw-toggle" type="button" data-target="password" aria-label="显示密码" aria-controls="password">显示</button>
+          </div>
+        </div>
+        <button class="ui-btn ui-btn-primary login-submit" type="submit" id="submitBtn">登录<span class="login-arrow" aria-hidden="true">→</span></button>
+      </form>
+      <div class="login-status"><div class="msg" id="msg" role="status"></div></div>
+      <div class="login-gate" id="gateOff">
+        账号门禁未启用。<a href="/" id="enterWorkbench">进入工作台</a>
+      </div>
+      <p class="login-hint" id="loginHint"></p>
+    </div>
+  </div>
+  <aside class="login-stage" aria-label="鹈鹕骑行">
+    <div class="login-visual" aria-hidden="true"></div>
+  </aside>
+</main>
+<script src="/login.js?v=5" defer></script>
+<script src="/js/pelican-landscape.js?v=4" defer></script>
+<script src="/js/pelican-scene.js?v=12" defer></script>
+</body>
+</html>

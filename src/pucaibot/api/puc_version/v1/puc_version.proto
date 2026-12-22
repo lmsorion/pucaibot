@@ -1,0 +1,15 @@
+syntax = "proto3";
+package pucaibot.puc_version.v1;
+import "common/v1/common.proto";
+service PucVersion {
+  rpc ListServers(pucaibot.common.v1.Empty) returns (Json);
+  rpc AddServer(Json) returns (Json);
+  rpc UpdateServer(Json) returns (Json);
+  rpc DeleteServer(IpRequest) returns (Json);
+  rpc GetSsh(pucaibot.common.v1.Empty) returns (Json);
+  rpc PutSsh(Json) returns (Json);
+  rpc StartScan(pucaibot.common.v1.Empty) returns (Json);
+  rpc GetScan(pucaibot.common.v1.IdRequest) returns (Json);
+}
+message Json { string payload = 1; }
+message IpRequest { string ip = 1; }

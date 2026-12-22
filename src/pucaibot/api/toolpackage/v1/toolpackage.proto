@@ -1,0 +1,14 @@
+syntax = "proto3";
+package pucaibot.toolpackage.v1;
+import "common/v1/common.proto";
+
+service Toolpackage {
+  rpc ListPackages(Json) returns (Json);
+  rpc PrepareUpload(Json) returns (Json);
+  rpc UploadStatus(Json) returns (Json);
+  rpc CommitUpload(Json) returns (Json);
+  rpc PrepareDownload(Json) returns (Json);
+  rpc UpdatePackage(Json) returns (Json);
+  rpc DeletePackage(pucaibot.common.v1.IdRequest) returns (Json);
+}
+message Json { string payload = 1; }

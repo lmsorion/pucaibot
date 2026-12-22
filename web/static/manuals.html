@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<script src="/auth-boot.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PUC AI Bot - 配置手册</title>
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="icon" type="image/png" href="/favicon.png" />
+<link rel="stylesheet" href="/css/app.css" />
+<link rel="stylesheet" href="/css/shell.css" />
+<link rel="stylesheet" href="/css/manuals.css?v=11" />
+<script src="/manuals.js?v=11" defer></script>
+</head>
+<body class="app-shell" data-nav="manuals">
+<script src="/js/shell.js"></script>
+<main class="ui-page manuals-page">
+  <header class="ui-page-heading">
+    <div>
+      <h1 class="ui-title">配置手册</h1>
+    </div>
+    <nav class="ui-tabs manuals-tabs" aria-label="配置手册功能">
+      <a class="ui-tab" id="manualSearchLink" href="/manuals.html">手册检索</a>
+      <a class="ui-tab" id="manualUploadLink" href="/manuals.html?view=upload">手册上传</a>
+    </nav>
+  </header>
+
+  <div id="manualSearchView" hidden>
+    <form class="manuals-search ui-panel" id="manualSearch" role="search">
+      <input id="manualQuery" name="q" type="search" maxlength="200" placeholder="搜索标题、文件名、版本或正文" aria-label="搜索配置手册" />
+      <button class="ui-btn ui-btn-primary" type="submit">搜索</button>
+      <button class="ui-btn" id="manualClearSearch" type="button" hidden>清除</button>
+    </form>
+    <p class="manuals-status" id="manualCatalogStatus" role="status">正在加载手册…</p>
+    <p class="manuals-feedback" id="manualChangeStatus" role="status"></p>
+    <div class="manuals-groups" id="manualGroups" aria-busy="true"></div>
+    <div class="manuals-export" id="manualSelectedExport"></div>
+    <nav class="manuals-actions" aria-label="版本分页">
+      <button class="ui-btn ui-btn-sm" id="manualPrev" type="button" disabled>上一页</button>
+      <span id="manualPage"></span>
+      <button class="ui-btn ui-btn-sm" id="manualNext" type="button" disabled>下一页</button>
+    </nav>
+  </div>
+
+  <div id="manualUploadView" hidden>
+    <div class="manuals-upload-grid">
+      <section class="ui-panel">
+        <header class="ui-card-head"><h2>手册文件</h2></header>
+        <form class="ui-card-body manuals-form" id="manualUploadForm">
+          <button class="drop manuals-drop" id="manualDrop" type="button" aria-describedby="manualFileHelp">
+            <span class="manuals-drop-label">拖拽或点击选择手册文件</span>
+            <span class="hint" id="manualFileHelp">每次上传一份 HTML 或 HTM 文件，最多 30 MiB。</span>
+          </button>
+          <input id="manualFile" type="file" accept=".html,.htm" hidden />
+          <div class="manuals-pending" id="manualPending" hidden>
+            <span id="manualPendingName" role="status"></span>
+            <button class="ui-btn" type="button" id="manualClearFile">清空待传</button>
+          </div>
+          <fieldset class="manuals-fieldset" aria-describedby="manualVersionHint">
+            <legend class="ui-label">适用版本</legend>
+            <p class="ui-description" id="manualVersionHint">来自版本管理，支持按版本号模糊查询和多选。</p>
+            <div class="manuals-version-picker" id="manualVersionPicker">
+              <div class="manuals-version-chips" id="manualVersionChips"></div>
+              <div class="manuals-version-combo">
+                <input id="manualVersionQuery" type="search" maxlength="200" placeholder="输入版本号查询" autocomplete="off" aria-label="按版本号查询" disabled />
+                <button class="combo-caret" id="manualVersionCaret" type="button" tabindex="-1" aria-label="打开版本选项" disabled>⌄</button>
+              </div>
+              <div class="manuals-version-menu" id="manualVersionOptions" hidden></div>
+            </div>
+            <p class="manuals-feedback" id="manualUploadStatus" role="status">正在加载版本…</p>
+            <button class="ui-btn" id="manualVersionRetry" type="button" hidden>重试加载版本</button>
+          </fieldset>
+          <div class="manuals-actions">
+            <button class="ui-btn ui-btn-primary" type="submit" id="manualUploadButton" disabled>上传手册</button>
+          </div>
+          <div class="manuals-feedback" id="manualUploadFeedback" role="status"></div>
+        </form>
+      </section>
+
+    </div>
+  </div>
+</main>
+
+<dialog class="manuals-preview ui-panel" id="manualPreview" aria-labelledby="manualPreviewTitle">
+  <header class="ui-card-head">
+    <h2 id="manualPreviewTitle">手册预览</h2>
+    <form class="manuals-actions" method="dialog">
+      <label class="manuals-preview-zoom">
+        缩放
+        <select class="ui-field" id="manualPreviewZoom">
+          <option value="1">100%</option>
+          <option value="1.25">125%</option>
+          <option value="1.5">150%</option>
+          <option value="2">200%</option>
+        </select>
+      </label>
+      <a class="ui-btn" id="manualPreviewDownload" download>下载原文件</a>
+      <button class="ui-btn" autofocus>关闭</button>
+    </form>
+  </header>
+  <div class="manuals-preview-body">
+    <div class="manuals-preview-viewport" id="manualPreviewViewport" role="region" aria-label="手册正文" tabindex="0">
+      <iframe id="manualPreviewFrame" title="配置手册原文" sandbox="" referrerpolicy="no-referrer" hidden></iframe>
+    </div>
+    <div class="manuals-preview-state" id="manualPreviewState" role="status" aria-live="polite">
+      <span class="manuals-preview-spinner" aria-hidden="true"></span>
+      <strong id="manualPreviewStateTitle">正在加载预览</strong>
+      <span id="manualPreviewStateText">首次打开或手册资源较多时可能需要一些时间，请稍候。</span>
+      <button class="ui-btn" id="manualPreviewRetry" type="button" hidden>重新加载</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="ui-panel manuals-edit" id="manualEdit" aria-labelledby="manualEditTitle">
+  <form id="manualEditForm">
+    <header class="ui-card-head"><h2 id="manualEditTitle">手册操作</h2></header>
+    <div class="ui-card-body">
+      <div class="ui-form-item" id="manualRenameField">
+        <label class="ui-label" for="manualRenameFilename">文件名</label>
+        <input class="ui-field" id="manualRenameFilename" maxlength="255" aria-describedby="manualRenameHint" required />
+        <p class="ui-description" id="manualRenameHint">请保留原文件后缀。</p>
+      </div>
+      <div class="ui-form-item" id="manualEditVersionsField">
+        <label class="ui-label" for="manualEditVersionQuery">适用版本</label>
+        <div class="manuals-version-chips" id="manualEditVersionChips"></div>
+        <input class="ui-field" id="manualEditVersionQuery" type="search" maxlength="200" placeholder="按版本号模糊查询" autocomplete="off" />
+        <div class="manuals-edit-version-options" id="manualEditVersionOptions"></div>
+      </div>
+      <p id="manualDeletePrompt" hidden></p>
+      <p class="manuals-feedback" id="manualEditStatus" role="status"></p>
+    </div>
+    <footer class="ui-card-body manuals-actions">
+      <button class="ui-btn" id="manualEditCancel" type="button">取消</button>
+      <button class="ui-btn ui-btn-primary" id="manualEditSave" type="submit">保存</button>
+    </footer>
+  </form>
+</dialog>
+</body>
+</html>

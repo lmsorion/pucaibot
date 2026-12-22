@@ -1,0 +1,10 @@
+syntax = "proto3";
+package pucaibot.mcp.v1;
+import "common/v1/common.proto";
+service Mcp {
+  rpc ListServers(pucaibot.common.v1.Empty) returns (Json);
+  rpc PutServers(Json) returns (Json);
+  rpc ListTools(pucaibot.common.v1.Empty) returns (Json);
+  rpc Call(Json) returns (Json);
+}
+message Json { string payload = 1; }

@@ -1,0 +1,26 @@
+syntax = "proto3";
+package pucaibot.agent_session.v1;
+import "common/v1/common.proto";
+service AgentSession {
+  rpc CreateSession(Json) returns (Json);
+  rpc ListSessions(Json) returns (Json);
+  rpc GetSession(pucaibot.common.v1.IdRequest) returns (Json);
+  rpc DeleteSession(pucaibot.common.v1.IdRequest) returns (Json);
+  rpc UploadAttachment(stream UploadAttachmentRequest) returns (Json);
+  rpc GetAttachment(pucaibot.common.v1.IdRequest) returns (stream pucaibot.common.v1.ByteChunk);
+  rpc StartTurn(Json) returns (Json);
+  rpc Confirm(Json) returns (Json);
+  rpc CancelTurn(Json) returns (Json);
+  rpc GetStatus(pucaibot.common.v1.Empty) returns (Json);
+  rpc ListMcpServers(pucaibot.common.v1.Empty) returns (Json);
+  rpc PutMcpServers(Json) returns (Json);
+  rpc ListMcpTools(pucaibot.common.v1.Empty) returns (Json);
+}
+message Json { string payload = 1; }
+message UploadMeta { string filename = 1; string content_type = 2; }
+message UploadAttachmentRequest {
+  oneof part {
+    UploadMeta meta = 1;
+    pucaibot.common.v1.FileChunk chunk = 2;
+  }
+}

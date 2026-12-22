@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<script src="/auth-boot.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PUC AI Bot · 模拟工具</title>
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="icon" type="image/png" href="/favicon.png" />
+<link rel="stylesheet" href="/css/app.css" />
+<link rel="stylesheet" href="/css/shell.css" />
+<link rel="stylesheet" href="/css/sim.css" />
+</head>
+<body class="app-shell sim-workspace" data-nav="sim">
+<script src="/js/shell.js"></script>
+<div class="app" id="appGrid">
+  <div class="main">
+    <div class="main-head">
+      <div class="head-row">
+        <button type="button" class="back-btn" id="simBack" hidden>返回全部</button>
+        <div class="grow">
+          <h1 class="t" id="simTitle">模拟工具</h1>
+          <div class="s" id="simSub">正在加载模拟工具…</div>
+        </div>
+        <div class="find-bar" id="simFindBar" hidden>
+          <div class="find-slot">
+            <button type="button" class="find-btn" id="simFindTagBtn" aria-expanded="false" aria-controls="simFindTagDrop">搜索标签</button>
+            <div class="find-drop" id="simFindTagDrop" hidden>
+              <input id="simFindTagInput" type="search" placeholder="输入标签，模糊匹配" aria-label="模糊匹配标签" autocomplete="off" />
+              <div class="find-list" id="simFindTagList"></div>
+            </div>
+          </div>
+          <div class="find-slot">
+            <button type="button" class="find-btn" id="simFindToolBtn" aria-expanded="false" aria-controls="simFindToolDrop">搜索工具</button>
+            <div class="find-drop" id="simFindToolDrop" hidden>
+              <input id="simFindToolInput" type="search" placeholder="输入工具名，模糊匹配" aria-label="模糊匹配工具名" autocomplete="off" />
+              <div class="find-list" id="simFindToolList"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="head-status">
+        <span class="pill" id="pillSim"><span class="dot off"></span>模拟 未配</span>
+        <span class="sim-note" id="banner" role="status">PUC AI Bot · 模拟工具（端口与配额由执行节点管理）</span>
+        <span class="who" id="whoAgent" hidden>用户：—</span>
+      </div>
+    </div>
+    <div class="tag-lib" id="simTagLib" hidden>
+      <div class="tag-lib-h">标签<span class="hint">在这里维护标签名单；到每个模拟工具上配置要挂哪些</span></div>
+      <div class="tags" id="simTagPicks"></div>
+      <div class="admin-tag">
+        <input id="newTagName" placeholder="新标签名（仅超管）" maxlength="32" />
+        <button class="primary" type="button" id="addTagBtn">新增标签</button>
+      </div>
+    </div>
+    <div class="cards" id="toolCards"><div class="sim-wait" id="simWait"><span class="spin"></span><span>正在加载模拟工具</span></div></div>
+    <div class="linked" id="linkedDocs"></div>
+    <div class="stage" style="display:none">
+      <div class="stage-bar" id="stageBar"></div>
+      <div class="stage-wait" id="stageWait"><span class="spin"></span><span>正在打开模拟界面</span></div>
+      <iframe id="simFrame" title="模拟工具操作界面" style="display:none"></iframe>
+      <div class="empty" id="simEmpty">点击「开启我的实例」后，操作界面会显示在这里。</div>
+    </div>
+  </div>
+</div>
+<div class="mask" id="tagEditorMask">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="tagEditorTitle">
+    <h3 id="tagEditorTitle">配置标签</h3>
+    <div class="tags" id="tagEditorPicks"></div>
+    <div class="actions">
+      <button class="btn" type="button" id="tagEditorCancel">取消</button>
+      <button class="btn primary" type="button" id="tagEditorSave">保存</button>
+    </div>
+  </div>
+</div>
+<script src="/frs-file.js?v=frs-download-v1"></script>
+<script src="/sim.js?v=sim-permissions-v1"></script>
+</body>
+</html>

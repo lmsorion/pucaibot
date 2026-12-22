@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<script src="/auth-boot.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PUC AI Bot · 协议速览</title>
+<link rel="icon" href="/favicon.png" type="image/png" />
+<link rel="stylesheet" href="/css/app.css" />
+<link rel="stylesheet" href="/css/shell.css" />
+<link rel="stylesheet" href="/css/protocols.css?v=1" />
+<script src="/protocols.js?v=2" defer></script>
+</head>
+<body class="app-shell" data-nav="protocols">
+<script src="/js/shell.js"></script>
+<main class="ui-page protocols-page">
+  <header class="ui-page-heading">
+    <div>
+      <h1 class="ui-title">协议速览</h1>
+      <p class="ui-description">按服务分类管理 HTML 协议文档，支持在线预览与快速检索。</p>
+    </div>
+    <button class="ui-btn ui-btn-primary" id="protocolUpload" type="button" disabled>上传协议</button>
+  </header>
+
+  <section class="ui-panel protocol-toolbar" aria-label="协议筛选与搜索">
+    <form class="protocol-search" id="protocolSearch" role="search">
+      <input class="ui-field" id="protocolQuery" type="search" maxlength="200" placeholder="搜索服务名、协议标题、说明或文件名" aria-label="搜索协议" />
+      <button class="ui-btn" type="submit">搜索</button>
+      <button class="ui-btn" id="protocolReset" type="button" hidden>重置</button>
+    </form>
+    <div class="protocol-services" id="protocolServices" role="tablist" aria-label="按服务分类筛选"></div>
+  </section>
+
+  <p class="protocol-status" id="protocolChangeStatus" role="status"></p>
+  <p class="protocol-status" id="protocolListStatus" role="status">正在加载协议…</p>
+  <div class="protocol-list" id="protocolList" aria-label="协议列表" aria-busy="true"></div>
+</main>
+
+<dialog class="ui-panel protocol-reader" id="protocolReader" aria-labelledby="protocolReaderTitle">
+  <header class="protocol-reader-header">
+    <div class="protocol-reader-heading">
+      <div class="protocol-reader-title-row">
+        <span class="protocol-service-badge" id="protocolReaderService"></span>
+        <h2 class="ui-title" id="protocolReaderTitle">协议预览</h2>
+      </div>
+      <p class="protocol-meta" id="protocolReaderMeta"></p>
+    </div>
+    <div class="protocol-actions">
+      <select class="ui-field protocol-switch" id="protocolSwitch" aria-label="切换同服务协议" hidden></select>
+      <button class="ui-btn" id="protocolFullscreen" type="button">全屏</button>
+      <a class="ui-btn" id="protocolOpenNew" target="_blank" rel="noopener noreferrer">新窗口打开</a>
+      <a class="ui-btn" id="protocolDownload" download>下载原文件</a>
+      <button class="ui-btn" id="protocolClosePreview" type="button" autofocus>关闭</button>
+    </div>
+  </header>
+  <div class="protocol-reader-body">
+    <p class="protocol-status protocol-preview-status" id="protocolPreviewStatus" role="status"></p>
+    <iframe
+      class="protocol-frame"
+      id="protocolFrame"
+      title="协议 HTML 预览"
+      sandbox="allow-scripts allow-popups allow-downloads"
+      referrerpolicy="no-referrer"
+      hidden
+    ></iframe>
+  </div>
+</dialog>
+
+<dialog class="ui-panel protocol-dialog" id="protocolMutation" aria-labelledby="protocolMutationTitle">
+  <form id="protocolMutationForm">
+    <header class="ui-card-head"><h2 id="protocolMutationTitle">上传协议</h2></header>
+    <div class="ui-card-body protocol-dialog-body">
+      <div class="ui-form-item" id="protocolServiceField">
+        <label class="ui-label" for="protocolServiceInput">所属服务 <span class="protocol-required">*</span></label>
+        <input
+          class="ui-field"
+          id="protocolServiceInput"
+          type="text"
+          maxlength="100"
+          list="protocolServiceOptions"
+          placeholder="选择已有服务或输入新服务名，如 mrps、3rdgps、serialdata"
+          autocomplete="off"
+        />
+        <datalist id="protocolServiceOptions"></datalist>
+      </div>
+
+      <div class="ui-form-item" id="protocolTitleField">
+        <label class="ui-label" for="protocolTitleInput">协议标题</label>
+        <input
+          class="ui-field"
+          id="protocolTitleInput"
+          type="text"
+          maxlength="200"
+          placeholder="选填；留空将自动读取 HTML 标题或文件名"
+        />
+      </div>
+
+      <div class="ui-form-item" id="protocolDescField">
+        <label class="ui-label" for="protocolDescInput">协议说明</label>
+        <textarea
+          class="ui-field"
+          id="protocolDescInput"
+          rows="3"
+          maxlength="500"
+          placeholder="选填；简述协议版本、适用场景或变更摘要"
+        ></textarea>
+      </div>
+
+      <div id="protocolFileField">
+        <button class="drop protocol-drop" id="protocolDrop" type="button" aria-describedby="protocolFileHint">
+          <strong>拖拽或点击选择 HTML 协议文件</strong>
+          <span class="hint" id="protocolFileHint">支持 .html / .htm 文件，单文件最大 30 MiB；上传时支持多选。</span>
+        </button>
+        <input id="protocolFile" type="file" accept=".html,.htm,text/html" multiple hidden />
+        <p class="protocol-file-name" id="protocolPendingFile" role="status"></p>
+      </div>
+
+      <p id="protocolDeletePrompt" hidden></p>
+      <p class="protocol-status" id="protocolMutationStatus" role="status"></p>
+    </div>
+    <footer class="protocol-dialog-footer">
+      <button class="ui-btn" id="protocolCancel" type="button">取消</button>
+      <button class="ui-btn ui-btn-primary" id="protocolSubmit" type="submit">保存</button>
+    </footer>
+  </form>
+</dialog>
+</body>
+</html>

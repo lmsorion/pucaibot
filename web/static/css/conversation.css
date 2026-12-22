@@ -1,0 +1,241 @@
+/*
+ * author:AI_orion
+ * 对话部件：标题栏、消息流、消息气泡、思考面板、步骤条、输入框。
+ * 知识问答页（chat.css）和外场助手页（onsite.css）共用，各页只再写自己的版面。
+ * --chat-content 是对话内容的最大宽度，--chat-gutter 是两侧留白，页面可按需覆盖。
+ */
+:where(body) {
+  --chat-content: 820px;
+  --chat-gutter: clamp(16px, 2.5vw, 32px);
+}
+
+.chat {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+.chat-head,
+.stream,
+.composer-wrap,
+.confirm-dock,
+.chat > .banner {
+  padding-inline: max(var(--chat-gutter), calc((100% - var(--chat-content)) / 2));
+}
+
+.chat-head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-block: 14px;
+  border-block-end: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.chat-heading {
+  flex: 1 1 220px;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.chat-head .t {
+  font-size: 18px;
+  line-height: 1.35;
+}
+
+.chat-head .s {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.head-actions,
+.composer-actions,
+.btns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.chat > .banner {
+  flex: none;
+  padding-block: 8px;
+  border: 0;
+  border-block-end: 1px solid var(--danger-line);
+  border-radius: 0;
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.stream {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 14px;
+  min-block-size: 80px;
+  padding-block: 20px;
+  overflow: auto;
+  overscroll-behavior-y: contain;
+}
+
+.stream:focus-visible {
+  outline-offset: -3px;
+}
+
+.stream > * {
+  flex: none;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.stream .msg {
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  padding: 10px 14px;
+  border-radius: var(--radius-lg);
+  font-size: var(--text-md);
+  line-height: 1.7;
+}
+
+.msg.plain {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.msg.user {
+  align-self: flex-end;
+  max-inline-size: min(88%, 620px);
+  border-end-end-radius: 4px;
+  background: var(--accent);
+  color: #fff;
+}
+
+.msg.ai,
+.msg.sys,
+.msg.err {
+  align-self: flex-start;
+  border: 1px solid var(--line);
+  border-end-start-radius: 4px;
+  background: var(--panel);
+  box-shadow: var(--shadow-sm);
+}
+
+.stream .msg.err {
+  border-color: var(--danger-line);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.thinking-panel,
+.step {
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel2);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.thinking-panel {
+  display: none;
+}
+
+.thinking-panel.visible {
+  display: block;
+}
+
+.th-hd,
+.step .k {
+  color: var(--accent-hover);
+  font-weight: 600;
+}
+
+.th-hd {
+  margin-block-end: 4px;
+}
+
+.th-body {
+  max-block-size: 160px;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+
+.step {
+  display: flex;
+  flex-wrap: wrap;
+  align-self: flex-start;
+  gap: 2px 8px;
+  max-inline-size: 100%;
+}
+
+.composer-wrap {
+  flex: none;
+  padding-block: 4px 16px;
+}
+
+.composer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  box-shadow: var(--shadow-sm);
+  transition: border-color .12s, box-shadow .12s;
+}
+
+.composer:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+
+.composer textarea {
+  display: block;
+  inline-size: 100%;
+  block-size: 60px;
+  min-block-size: 44px;
+  max-block-size: 160px;
+  padding: 4px 6px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: var(--text-md);
+}
+
+.send {
+  min-inline-size: 72px;
+  margin-inline-start: auto;
+}
+
+.stop:not([hidden]) {
+  margin-inline-start: auto;
+}
+
+.stop:not([hidden]) + .send {
+  margin-inline-start: 0;
+}
+
+.composer-hint {
+  color: var(--faint);
+  font-size: var(--text-xs);
+}
+
+@media (max-width: 560px) {
+  .composer-hint {
+    display: none;
+  }
+
+  .stream {
+    padding-block: 14px;
+  }
+
+  .msg.user {
+    max-inline-size: 94%;
+  }
+}

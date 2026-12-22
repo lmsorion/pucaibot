@@ -1,0 +1,64 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: native-tools
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: native-tools
+  template:
+    metadata:
+      labels:
+        app: native-tools
+    spec:
+      containers:
+        - name: native-tools
+          image: pucaibot/native-tools:0.1.0
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-m", "pucaibot.services.native_tools.main"]
+          envFrom:
+            - configMapRef:
+                name: pucaibot-common
+          env:
+            - name: LEGACY_AIBOT_CONFIG
+              value: /etc/legacy-aibot/config.toml
+            - name: PUCAIBOT_TOOL_BACKEND_SECRET
+              value: pucaibot-internal-mcp-tools-v1
+          volumeMounts:
+            - name: legacy-aibot-config
+              mountPath: /etc/legacy-aibot
+              readOnly: true
+          ports:
+            - name: http
+              containerPort: 8090
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8090
+            periodSeconds: 10
+            timeoutSeconds: 3
+          resources:
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+      volumes:
+        - name: legacy-aibot-config
+          hostPath:
+            path: /opt/pucaibot/config
+            type: Directory
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: native-tools
+spec:
+  selector:
+    app: native-tools
+  ports:
+    - name: http
+      port: 8090
+      targetPort: 8090

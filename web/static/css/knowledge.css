@@ -1,0 +1,448 @@
+/* author:AI_orion 知识库文档页专用：文档任务卡、已入库表格的列与状态、用途气泡、切块弹窗、调试检索 */
+
+/* author:AI_orion 上传区下方的标签与超管新增标签 */
+.knowledge-page .b > .tags,
+.knowledge-page .admin-tag {
+  margin-block-start: 12px;
+}
+
+.admin-tag {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-tag input {
+  flex: 1 1 180px;
+  inline-size: auto;
+  max-inline-size: 280px;
+}
+
+/* author:AI_orion 文档任务卡：一份文档一张卡，四步依次推进 */
+.task-tabs {
+  margin-block-end: 12px;
+}
+
+.task-tab b {
+  margin-inline-start: 4px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.task-card {
+  margin-block-end: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel2);
+}
+
+.task-card:last-child {
+  margin-block-end: 0;
+}
+
+.task-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.task-name {
+  flex: 1 1 200px;
+  min-inline-size: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.task-stage {
+  color: var(--warn);
+  font-size: var(--text-xs);
+}
+
+.task-stage.ok { color: var(--ok); }
+.task-stage.bad { color: var(--danger); }
+
+.task-meta {
+  margin-block-start: 6px;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.task-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-block-start: 8px;
+  font-size: var(--text-xs);
+}
+
+.task-step {
+  padding: 2px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--muted);
+  font: inherit;
+}
+
+button.task-step {
+  cursor: pointer;
+}
+
+.task-step.on { color: var(--warn); }
+.task-step.ok { color: var(--ok); }
+
+.task-step.bad {
+  border-color: var(--danger-line);
+  color: var(--danger);
+}
+
+.task-step.here {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+  font-weight: 600;
+}
+
+.task-arrow {
+  color: var(--faint);
+}
+
+.task-page {
+  margin-block-start: 12px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.task-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-block-start: 10px;
+}
+
+/* author:AI_orion 脚本给这个下拉框写了行内样式，这里只把高度和圆角对齐到小按钮 */
+.task-actions select {
+  min-block-size: 28px;
+  border-color: var(--line-strong) !important;
+  border-radius: var(--radius-sm) !important;
+}
+
+.task-purpose {
+  display: block;
+  inline-size: 100%;
+  min-block-size: 64px;
+  margin-block-start: 8px;
+}
+
+.task-bar {
+  block-size: 4px;
+  margin-block-start: 8px;
+}
+
+.task-bar > i {
+  inline-size: 40%;
+  animation: task-slide 1.2s ease-in-out infinite;
+}
+
+@keyframes task-slide {
+  from { transform: translateX(-120%); }
+  to { transform: translateX(280%); }
+}
+
+/* author:AI_orion 已入库表格：列宽按比例分配，窄于 820px 时在表格容器内横向滚动 */
+.knowledge-page .doc-table {
+  min-inline-size: 820px;
+}
+
+.doc-table .col-name { inline-size: 19%; }
+.doc-table .col-purpose { inline-size: 8%; }
+.doc-table .col-meta { inline-size: 16%; }
+.doc-table .col-tags { inline-size: 14%; }
+.doc-table .col-user { inline-size: 13%; }
+.doc-table .col-time { inline-size: 12%; }
+.doc-table .col-ops { inline-size: 18%; }
+
+.knowledge-page .doc-table .col-ops {
+  text-align: end;
+}
+
+.knowledge-page .doc-table .ops {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+}
+
+.user-line {
+  display: block;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.time {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.pill-tag {
+  display: inline-block;
+  margin: 0 4px 2px 0;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  text-overflow: ellipsis;
+  vertical-align: top;
+}
+
+.meta-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-inline-size: 0;
+}
+
+.meta-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  min-inline-size: 0;
+}
+
+.meta-main .tag.fmt {
+  flex: none;
+}
+
+.meta-st {
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+
+.meta-st.ok { color: var(--ok); }
+.meta-st.bad { color: var(--danger); }
+.meta-st.run,
+.meta-st.warn { color: var(--warn); }
+
+.meta-dot {
+  color: var(--faint);
+  font-size: var(--text-xs);
+}
+
+.meta-sub {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bundle-assets {
+  margin-block-start: 6px;
+  font-size: var(--text-xs);
+  line-height: 1.6;
+  word-break: break-all;
+}
+
+.bundle-assets .asset-k {
+  margin-inline-end: 4px;
+  color: var(--muted);
+}
+
+.bundle-assets a {
+  margin-inline-end: 8px;
+  text-decoration: none;
+}
+
+/* author:AI_orion 用途气泡：宽屏悬停或聚焦时浮出；最后两行向上弹，避免被表格底边截掉 */
+.purpose-tip {
+  position: relative;
+  display: inline-block;
+  max-inline-size: 100%;
+}
+
+.purpose-tip-trigger,
+.chunk-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: var(--text-xs);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.purpose-tip-trigger:hover,
+.chunk-link:hover {
+  color: var(--accent-hover);
+}
+
+.purpose-tip-box {
+  position: absolute;
+  inset-block-start: calc(100% + 6px);
+  inset-inline-start: 0;
+  z-index: var(--layer-menu);
+  display: none;
+  inline-size: min(360px, 60vw);
+  max-block-size: 220px;
+  padding: 10px 12px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow-overlay);
+  font-size: var(--text-xs);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.doc-table tbody tr:last-child .purpose-tip-box,
+.doc-table tbody tr:nth-last-child(2) .purpose-tip-box {
+  inset-block: auto calc(100% + 6px);
+}
+
+.purpose-tip.empty {
+  color: var(--faint);
+  font-size: var(--text-xs);
+  cursor: default;
+}
+
+.ops-more {
+  display: inline-flex;
+}
+
+.ops-menu {
+  position: fixed;
+  z-index: var(--layer-menu);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-inline-size: calc(100vw - 16px);
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow-overlay);
+}
+
+.ops-menu[hidden] {
+  display: none;
+}
+
+/* author:AI_orion 弹窗内容 */
+.modal.purpose-modal {
+  inline-size: min(100%, 560px);
+}
+
+.modal.purpose-modal .purpose-edit {
+  inline-size: 100%;
+  min-block-size: 160px;
+  max-block-size: 320px;
+}
+
+.sim-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-block-size: 320px;
+  margin-block-start: 8px;
+  overflow: auto;
+}
+
+.modal.chunk-modal {
+  display: flex;
+  flex-direction: column;
+  inline-size: min(100%, 760px);
+}
+
+.chunk-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-block-size: 0;
+  overflow: auto;
+}
+
+.chunk-item {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel2);
+}
+
+.chunk-item .k {
+  margin-block-end: 6px;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.chunk-item pre {
+  margin: 0;
+  font: var(--text-xs)/1.6 var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.chunk-item img.chunk-pic {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+  margin-block-end: 8px;
+  border-radius: var(--radius-sm);
+  background: #fff;
+}
+
+/* author:AI_orion 调试检索输出 */
+.search-out {
+  margin-block-start: 12px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.search-out pre {
+  max-block-size: 320px;
+  margin: 0;
+  padding: 12px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel2);
+  color: var(--text);
+  font: var(--text-xs)/1.6 var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.kb-search-imgs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-end: 10px;
+}
+
+.kb-search-imgs img {
+  max-inline-size: min(180px, 100%);
+  max-block-size: 140px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+/* author:AI_orion 表格放得下时才允许气泡探出表格容器；放不下时保持容器内滚动 */
+@media (min-width: 1240px) {
+  .knowledge-page .table-wrap {
+    overflow: visible;
+  }
+
+  .purpose-tip:is(:hover, :focus-within) .purpose-tip-box {
+    display: block;
+  }
+}

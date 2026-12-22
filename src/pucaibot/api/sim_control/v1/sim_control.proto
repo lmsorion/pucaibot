@@ -1,0 +1,17 @@
+syntax = "proto3";
+package pucaibot.sim_control.v1;
+import "common/v1/common.proto";
+service SimControl {
+  rpc ListTools(pucaibot.common.v1.Empty) returns (Json);
+  rpc GetTool(pucaibot.common.v1.IdRequest) returns (Json);
+  rpc ListSessions(pucaibot.common.v1.Empty) returns (Json);
+  rpc StartSession(StartSessionRequest) returns (Json);
+  rpc Heartbeat(pucaibot.common.v1.IdRequest) returns (Json);
+  rpc StopSession(pucaibot.common.v1.IdRequest) returns (Json);
+  rpc CreateTag(Json) returns (Json);
+  rpc RenameTag(Json) returns (Json);
+  rpc DeleteTag(pucaibot.common.v1.IdRequest) returns (Json);
+  rpc SetToolTags(Json) returns (Json);
+}
+message Json { string payload = 1; }
+message StartSessionRequest { string tool_id = 1; }

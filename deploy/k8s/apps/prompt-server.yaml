@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prompt-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: prompt-server
+  template:
+    metadata:
+      labels:
+        app: prompt-server
+    spec:
+      containers:
+        - name: prompt-server
+          image: pucaibot/prompt-server:0.1.0
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-m", "pucaibot.services.prompt.main"]
+          envFrom:
+            - configMapRef:
+                name: pucaibot-common
+          env:
+            - name: REDIS_MODE
+              valueFrom:
+                configMapKeyRef:
+                  name: pucaibot-common
+                  key: REDIS_MODE
+            - name: REDIS_ADDRS
+              valueFrom:
+                configMapKeyRef:
+                  name: pucaibot-common
+                  key: REDIS_ADDRS
+            - name: REDIS_PASSWORD
+              valueFrom:
+                configMapKeyRef:
+                  name: pucaibot-common
+                  key: REDIS_PASSWORD
+          ports:
+            - name: grpc
+              containerPort: 50051
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 19090
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prompt-server
+spec:
+  selector:
+    app: prompt-server
+  ports:
+    - name: grpc
+      port: 50051
+      targetPort: 50051

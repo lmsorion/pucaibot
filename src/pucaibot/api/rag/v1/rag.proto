@@ -1,0 +1,10 @@
+syntax = "proto3";
+package pucaibot.rag.v1;
+import "common/v1/common.proto";
+service Rag {
+  rpc Index(Json) returns (Json);
+  rpc UpsertVector(Json) returns (Json);
+  rpc Delete(Json) returns (Json);
+  rpc Search(Json) returns (Json);
+}
+message Json { string payload = 1; }

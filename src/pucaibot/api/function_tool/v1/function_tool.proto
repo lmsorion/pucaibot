@@ -1,0 +1,8 @@
+syntax = "proto3";
+package pucaibot.function_tool.v1;
+import "common/v1/common.proto";
+service FunctionTool {
+  rpc List(pucaibot.common.v1.Empty) returns (Json);
+  rpc Call(Json) returns (Json);
+}
+message Json { string payload = 1; }

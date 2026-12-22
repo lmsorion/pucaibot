@@ -1,0 +1,988 @@
+/*
+ * author:AI_orion
+ * 站点设计基线：变量、基础排版、共用组件。外壳（侧栏导航）在 shell.css，页面专用布局在各自文件。
+ * 新代码直接使用 .ui-* 组件和下方变量；「旧类名对齐」把脚本里生成的旧类名接到同一套外观，不要在页面样式里重写按钮和输入框。
+ * 目录：1 变量  2 基础  3 页面骨架  4 卡片  5 按钮  6 表单  7 标签页  8 徽标  9 表格  10 提示  11 弹窗  12 其它组件
+ */
+
+/* author:AI_orion 1 变量 */
+:root {
+  color-scheme: light;
+
+  --font-ui: "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  --font-mono: "Cascadia Mono", "JetBrains Mono", Consolas, "SFMono-Regular", monospace;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-lg: 16px;
+  --text-xl: 20px;
+  --text-2xl: 24px;
+
+  --bg: #f2f4f5;
+  --panel: #fff;
+  --panel2: #f6f8f8;
+  --chip: #ecf0f1;
+  --line: #e0e5e7;
+  --line-strong: #c5ced2;
+  --text: #15252b;
+  --muted: #5a6a71;
+  --faint: #76858b;
+
+  --accent: #0b7d78;
+  --accent-hover: #086560;
+  --accent-soft: #e1f3f1;
+  --accent-line: #a5d8d3;
+  --accent-ring: rgb(11 125 120 / 22%);
+  --ok: #17794a;
+  --ok-soft: #e4f5eb;
+  --ok-line: #b4dfc6;
+  --warn: #8f5600;
+  --warn-soft: #fff3d9;
+  --warn-line: #f0d595;
+  --danger: #b4302f;
+  --danger-soft: #fdeceb;
+  --danger-line: #efbcba;
+  --info: #24609f;
+  --info-soft: #e8f1fb;
+  --info-line: #bcd5ef;
+
+  --nav-bg: #14161a;
+  --nav-text: #b7bec7;
+  --nav-muted: #6d7580;
+  --nav-line: rgb(255 255 255 / 8%);
+  --nav-hover: rgb(255 255 255 / 6%);
+  --nav-active-bg: rgb(255 255 255 / 8%);
+  --nav-active: #f3f4f6;
+  --nav-accent: #2f9e96;
+
+  --scroll: #c3ccd0;
+  --scroll-hover: #9aa7ad;
+  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --shadow-sm: 0 1px 2px rgb(16 35 42 / 5%);
+  --shadow: 0 6px 20px rgb(16 35 42 / 8%);
+  --shadow-overlay: 0 18px 48px rgb(16 35 42 / 22%);
+  --overlay: rgb(12 26 31 / 52%);
+
+  --page-gutter: clamp(16px, 2.6vw, 32px);
+  --card-pad: clamp(14px, 2vw, 20px);
+  --content-max: 1160px;
+  --control-h: 34px;
+
+  --layer-sticky: 10;
+  --layer-nav: 20;
+  --layer-menu: 30;
+  --layer-drawer: 80;
+  --layer-dialog: 100;
+  --layer-toast: 150;
+}
+
+/* author:AI_orion 2 基础 */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scrollbar-color: var(--scroll) transparent;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: var(--text-md)/1.55 var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+}
+
+:where(h1, h2, h3, h4) {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+:where(a) {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+
+:where(a:hover) {
+  color: var(--accent-hover);
+}
+
+:where(button, input, select, textarea) {
+  font-family: inherit;
+}
+
+:where(img, svg, video) {
+  max-inline-size: 100%;
+}
+
+:where(code, kbd) {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--chip);
+  font: .92em/1.5 var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+:where(input[type=checkbox], input[type=radio]) {
+  accent-color: var(--accent);
+}
+
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+:where(.muted) { color: var(--muted); }
+:where(.spacer) { flex: 1 1 0; }
+:where(.hint) { color: var(--muted); font-size: var(--text-xs); line-height: 1.6; }
+
+/* author:AI_orion 3 页面骨架：文档型页面用 .ui-page 限宽居中，标题区左文右操作 */
+.ui-page {
+  inline-size: 100%;
+  max-inline-size: var(--content-max);
+  margin-inline: auto;
+  padding: 28px var(--page-gutter) 56px;
+}
+
+.ui-page-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-block-end: 20px;
+}
+
+.ui-page-heading > :first-child {
+  flex: 1 1 320px;
+  min-inline-size: 0;
+}
+
+.ui-eyebrow {
+  margin: 0 0 4px;
+  color: var(--accent-hover);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: .06em;
+}
+
+.ui-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.ui-description {
+  max-inline-size: 76ch;
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.ui-page-actions,
+.ui-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+.ui-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+/* author:AI_orion 4 卡片：.ui-panel 是容器，带标题的分区用 .ui-card-head + .ui-card-body */
+.ui-panel {
+  min-inline-size: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  box-shadow: var(--shadow-sm);
+}
+
+.ui-card-head,
+:where(.sec) > .h {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  min-block-size: 50px;
+  padding: 10px var(--card-pad);
+  border-block-end: 1px solid var(--line);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.ui-card-head :where(h2, h3) {
+  font-size: inherit;
+}
+
+.ui-card-head .hint,
+:where(.sec) > .h .hint {
+  font-weight: 400;
+}
+
+.ui-card-body,
+:where(.sec) > .b {
+  min-inline-size: 0;
+  padding: var(--card-pad);
+}
+
+/* author:AI_orion 5 按钮。旧类名对齐：.btn 及各页脚本生成的按钮 */
+:where(
+  .ui-btn, .btn, .head-btn, .find-btn, .back-btn,
+  .tcard button, .admin-tag button, .stage-bar button, .doc-row button, .doc-row a.dl,
+  .img-toolbar button, .tag-filter-builder > button, .chat-batch button, .img-pager button
+) {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-block-size: var(--control-h);
+  max-inline-size: 100%;
+  margin: 0;
+  padding: 5px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  color: var(--text);
+  font: 500 var(--text-sm)/1.4 var(--font-ui);
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color .12s, border-color .12s, color .12s;
+}
+
+:where(
+  .ui-btn, .btn, .head-btn, .find-btn, .back-btn,
+  .tcard button, .admin-tag button, .stage-bar button, .doc-row button, .doc-row a.dl,
+  .img-toolbar button, .tag-filter-builder > button, .img-pager button
+):where(:hover:not(:disabled)) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+}
+
+:where(
+  .ui-btn-primary,
+  :is(.btn, .tcard button, .admin-tag button, .img-toolbar button).primary,
+  .chat-batch button
+) {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+:where(
+  .ui-btn-primary,
+  :is(.btn, .tcard button, .admin-tag button, .img-toolbar button).primary,
+  .chat-batch button
+):where(:hover:not(:disabled)) {
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
+  color: #fff;
+}
+
+:where(
+  .ui-btn-danger,
+  :is(.btn, .tcard button, .img-toolbar button).danger,
+  .stage-bar button.close
+) {
+  border-color: var(--danger-line);
+  background: var(--panel);
+  color: var(--danger);
+}
+
+:where(
+  .ui-btn-danger,
+  :is(.btn, .tcard button, .img-toolbar button).danger,
+  .stage-bar button.close
+):where(:hover:not(:disabled)) {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+:where(.ui-btn-ghost, .btn.ghost, .btn.linkish) {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+
+:where(.ui-btn-ghost, .btn.ghost, .btn.linkish):where(:hover:not(:disabled)) {
+  border-color: transparent;
+  background: var(--chip);
+  color: var(--text);
+}
+
+:where(.btn.linkish) {
+  color: var(--accent);
+}
+
+:where(.ui-btn-sm, .btn.sm, .stage-bar button, .doc-row button, .doc-row a.dl, .img-pager button) {
+  min-block-size: 28px;
+  padding: 2px 9px;
+  font-size: var(--text-xs);
+}
+
+:where(.ui-btn-icon, .btn.icon) {
+  inline-size: 32px;
+  min-block-size: 32px;
+  padding: 0;
+}
+
+:where(.ui-btn-icon, .btn.icon) svg {
+  display: block;
+  inline-size: 16px;
+  block-size: 16px;
+  pointer-events: none;
+}
+
+:where(.ui-btn.is-on, .find-btn.on, .stage-bar button.on, .doc-row button.on, .list-pager-page.active) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+  font-weight: 600;
+}
+
+:where(
+  .ui-btn, .btn, .head-btn, .find-btn, .back-btn,
+  .tcard button, .admin-tag button, .stage-bar button, .doc-row button,
+  .img-toolbar button, .tag-filter-builder > button, .chat-batch button, .img-pager button
+):disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+/* author:AI_orion 6 表单：文本类控件默认即带统一外观，页面只需要管宽度和排布 */
+:where(
+  input:not([type=checkbox], [type=radio], [type=file], [type=range], [type=color], [type=hidden], [type=submit], [type=button]),
+  select,
+  textarea
+) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-block-size: var(--control-h);
+  padding: 5px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  color: var(--text);
+  font: var(--text-sm)/1.5 var(--font-ui);
+  transition: border-color .12s, box-shadow .12s;
+}
+
+:where(input, select, textarea):where(:hover:not(:disabled, :focus)) {
+  border-color: var(--faint);
+}
+
+:where(
+  input:not([type=checkbox], [type=radio], [type=file], [type=range], [type=color]),
+  select,
+  textarea
+):focus {
+  border-color: var(--accent);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+
+:where(input, textarea)::placeholder {
+  color: var(--faint);
+}
+
+:where(input, select, textarea):where(:disabled, [readonly]) {
+  background: var(--panel2);
+  color: var(--muted);
+}
+
+:where(input, select, textarea):disabled {
+  cursor: not-allowed;
+}
+
+:where(textarea) {
+  min-block-size: 80px;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+/* author:AI_orion 密码框：.pw-wrap 包住输入框，右侧内嵌「显示 / 隐藏」按钮 */
+.pw-wrap {
+  position: relative;
+  display: block;
+}
+
+.pw-wrap > input {
+  inline-size: 100%;
+  padding-inline-end: 60px;
+}
+
+.pw-wrap > .pw-toggle {
+  position: absolute;
+  inset-block: 3px;
+  inset-inline-end: 3px;
+  min-block-size: 0;
+  padding: 0 10px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.ui-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 14px 16px;
+}
+
+.ui-form-item,
+:where(.f) {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-inline-size: 0;
+}
+
+.ui-label,
+:where(.f) > label {
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.ui-help,
+:where(.f) .help {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.55;
+}
+
+/* author:AI_orion 7 标签页：分段控件。选中态认 .on / .active / aria-selected，脚本可沿用原有写法 */
+.ui-tabs,
+:where(.tabs, .log-source-tabs, .page-tabs, .task-tabs, .seg) {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  max-inline-size: 100%;
+  padding: 3px;
+  border-radius: var(--radius);
+  background: var(--chip);
+}
+
+.ui-tab,
+:where(.tabs > .tab, .log-source-tabs > button, .page-tabs > .page-tab, .task-tabs > .task-tab, .seg > button) {
+  min-block-size: 30px;
+  padding: 4px 14px;
+  border: 0;
+  border-radius: calc(var(--radius) - 2px);
+  background: transparent;
+  color: var(--muted);
+  font: 500 var(--text-sm)/1.4 var(--font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color .12s, color .12s;
+}
+
+:where(.ui-tab, .tabs > .tab, .log-source-tabs > button, .page-tabs > .page-tab, .task-tabs > .task-tab, .seg > button):hover {
+  color: var(--text);
+}
+
+:where(.ui-tab, .tabs > .tab, .log-source-tabs > button, .page-tabs > .page-tab, .task-tabs > .task-tab, .seg > button):where(.on, .active, [aria-selected="true"]) {
+  background: var(--panel);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(16 35 42 / 14%);
+}
+
+/* author:AI_orion 8 徽标、状态点 */
+.ui-badge,
+:where(.tag, .badge, .kind-badge, .pill-tag, .tagchip, .chip, .pkg-status, .wire-chip, .doc-row .fmt) {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-inline-size: 100%;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.ui-badge-accent,
+:where(.tag):where(.fmt, .open),
+:where(.pill-tag, .tagchip, .kind-badge.doc) {
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+}
+
+.ui-badge-success,
+:where(.tag):where(.ready, .audited, .merged, .done),
+:where(.pkg-status.is-ready, .wire-chip.on) {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.ui-badge-warning,
+:where(.tag):where(.run, .pending),
+:where(.kind-badge, .pkg-status, .wire-chip.off) {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.ui-badge-danger,
+:where(.tag.failed, .badge.req, .pkg-status.is-failed) {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+:where(.kind-badge.doc) {
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+}
+
+.ui-pill,
+:where(.pill) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.7;
+  white-space: nowrap;
+}
+
+.ui-dot,
+:where(.dot) {
+  flex: 0 0 8px;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--faint);
+}
+
+:where(.ui-dot, .dot).ok { background: #22a06b; }
+:where(.ui-dot, .dot).warn { background: #d98a00; }
+:where(.ui-dot, .dot).err { background: var(--danger); }
+:where(.ui-dot, .dot).off { background: var(--faint); }
+
+/* author:AI_orion 9 表格：宽表放进 .ui-table-scroll 里局部滚动 */
+.ui-table-scroll {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.ui-table,
+:where(.doc-table, .result-table) {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+:where(.ui-table, .doc-table, .result-table) :where(th, td) {
+  padding: 10px 12px;
+  border-block-end: 1px solid var(--line);
+  text-align: start;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+
+:where(.ui-table, .doc-table, .result-table) th {
+  background: var(--panel2);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+:where(.ui-table, .doc-table, .result-table) tbody tr:hover {
+  background: var(--panel2);
+}
+
+:where(.ui-table, .doc-table, .result-table) tbody tr:last-child td {
+  border-block-end: 0;
+}
+
+/* author:AI_orion 10 提示条与状态文字 */
+.ui-callout,
+:where(.storage-hint, .banner, .err-banner, .upload-ok) {
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.ui-callout-info {
+  border-color: var(--info-line);
+  background: var(--info-soft);
+  color: var(--info);
+}
+
+.ui-callout-ok,
+:where(.storage-hint[data-state="ok"], .upload-ok) {
+  border-color: var(--ok-line);
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.ui-callout-warn,
+:where(.storage-hint[data-state="warn"], .banner) {
+  border-color: var(--warn-line);
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.ui-callout-danger,
+:where(.storage-hint[data-state="error"], .err-banner) {
+  border-color: var(--danger-line);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+:where(.banner):empty {
+  display: none;
+}
+
+:where(.msg, .list-msg, .purpose-msg, .test-msg).ok { color: var(--ok); }
+:where(.msg, .list-msg, .purpose-msg, .test-msg).err { color: var(--danger); }
+:where(.msg, .list-msg, .purpose-msg, .test-msg).run { color: var(--warn); }
+
+.ui-empty {
+  padding: 28px 16px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+/* author:AI_orion 11 弹窗：遮罩负责居中，面板限制在可视高度内并在内部滚动。显示与隐藏仍由各页脚本控制 */
+.ui-overlay,
+:where(.mask, .modal-mask, .modal-bg) {
+  position: fixed;
+  inset: 0;
+  z-index: var(--layer-dialog);
+  align-items: center;
+  justify-content: center;
+  padding: var(--page-gutter);
+  overflow: auto;
+  background: var(--overlay);
+}
+
+.ui-overlay {
+  display: grid;
+  place-items: center;
+}
+
+/* author:AI_orion 旧遮罩默认隐藏：脚本写 style.display = "flex"，或加 .show / .on 打开 */
+:where(.mask, .modal-mask, .modal-bg) {
+  display: none;
+}
+
+:where(.modal-mask.show, .modal-bg.on) {
+  display: flex;
+}
+
+.ui-dialog,
+:where(.modal) {
+  inline-size: min(100%, 520px);
+  min-inline-size: 0;
+  max-block-size: calc(100vh - 2 * var(--page-gutter));
+  max-block-size: calc(100dvh - 2 * var(--page-gutter));
+  padding: 20px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  box-shadow: var(--shadow-overlay);
+  overflow-wrap: anywhere;
+}
+
+:where(.ui-dialog, .modal) > :where(h2, h3) {
+  margin: 0 0 12px;
+  font-size: var(--text-lg);
+}
+
+.ui-dialog-actions,
+:where(.modal) > :where(.actions, .acts, .ops, .btns) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-block-start: 16px;
+}
+
+/* author:AI_orion 12 其它组件：加载圈、进度条、拖放区、分页、可选标签、正文排版 */
+.ui-spin,
+:where(.spin, .spinner, .search-spin) {
+  flex: none;
+  inline-size: 18px;
+  block-size: 18px;
+  border: 2px solid var(--line);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: ui-spin .8s linear infinite;
+}
+
+@keyframes ui-spin {
+  to { transform: rotate(360deg); }
+}
+
+.ui-progress,
+:where(.pack-progress-track, .task-bar) {
+  block-size: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--chip);
+}
+
+:where(.ui-progress, .pack-progress-track, .task-bar) > i {
+  display: block;
+  inline-size: 0;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+.ui-drop,
+:where(.drop) {
+  padding: clamp(20px, 4vw, 36px) 16px;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--panel2);
+  color: var(--accent-hover);
+  font-weight: 500;
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: background-color .12s, border-color .12s;
+}
+
+:where(.ui-drop, .drop):where(.drag, :hover, :focus-visible) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+:where(.ui-drop, .drop) .hint {
+  display: block;
+  max-inline-size: 78ch;
+  margin: 8px auto 0;
+  font-weight: 400;
+}
+
+:where(.list-pager) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-block-start: 16px;
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+:where(.list-pager-left, .list-pager-right, .list-pager-pages, .list-pager-size, .list-pager-jump) {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+:where(.list-pager) :where(select, input) {
+  inline-size: auto;
+  min-block-size: 28px;
+  padding: 2px 6px;
+  font-size: var(--text-xs);
+}
+
+:where(.list-pager-jump) input {
+  inline-size: 56px;
+}
+
+:where(.list-pager-info) {
+  font-variant-numeric: tabular-nums;
+}
+
+:where(.tags) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+.ui-check-chip,
+:where(.tag-pick) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding: 4px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--panel);
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  user-select: none;
+}
+
+:where(.ui-check-chip, .tag-pick).on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+}
+
+:where(.tag-pick) :where(input, .tag-del) {
+  flex: none;
+}
+
+:where(.tag-pick .tag-del) {
+  padding: 0 2px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+:where(.tag-pick .tag-del):hover {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+:where(.tag-pick .tag-use) {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.ui-prose,
+:where(.msg.md, .preview) {
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+:where(.ui-prose, .msg.md, .preview) > :first-child { margin-block-start: 0; }
+:where(.ui-prose, .msg.md, .preview) > :last-child { margin-block-end: 0; }
+:where(.ui-prose, .msg.md, .preview) p { margin: 0 0 .75em; }
+:where(.ui-prose, .msg.md, .preview) :where(h1, h2, h3, h4) { margin: 1.1em 0 .4em; }
+:where(.ui-prose, .msg.md, .preview) h1 { font-size: 1.25em; }
+:where(.ui-prose, .msg.md, .preview) h2 { font-size: 1.15em; }
+:where(.ui-prose, .msg.md, .preview) :where(h3, h4) { font-size: 1.05em; }
+:where(.ui-prose, .msg.md, .preview) :where(ul, ol) { margin: .4em 0 .7em; padding-inline-start: 1.4em; }
+:where(.ui-prose, .msg.md, .preview) li + li { margin-block-start: .15em; }
+:where(.ui-prose, .msg.md, .preview) hr { margin: 1em 0; border: 0; border-block-start: 1px solid var(--line); }
+
+:where(.ui-prose, .msg.md, .preview) blockquote {
+  margin: .6em 0;
+  padding: .4em .8em;
+  border-inline-start: 3px solid var(--accent);
+  background: var(--panel2);
+  color: var(--muted);
+}
+
+:where(.ui-prose, .msg.md, .preview) pre {
+  max-inline-size: 100%;
+  margin: .6em 0;
+  padding: 10px 12px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel2);
+  font: var(--text-xs)/1.6 var(--font-mono);
+}
+
+:where(.ui-prose, .msg.md, .preview) pre code {
+  padding: 0;
+  background: transparent;
+  font: inherit;
+  white-space: pre;
+  overflow-wrap: normal;
+}
+
+:where(.ui-prose, .msg.md, .preview) table {
+  display: block;
+  max-inline-size: 100%;
+  margin: .6em 0;
+  overflow: auto;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+:where(.ui-prose, .msg.md, .preview) :where(th, td) {
+  min-inline-size: 5em;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  text-align: start;
+  vertical-align: top;
+}
+
+:where(.ui-prose, .msg.md, .preview) th {
+  background: var(--panel2);
+  font-weight: 600;
+}
+
+:where(.ui-prose, .msg.md, .preview) img {
+  display: block;
+  inline-size: auto;
+  max-inline-size: min(100%, 28rem);
+  block-size: auto;
+  max-block-size: 19rem;
+  margin: .6em 0;
+  object-fit: contain;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+@media (max-width: 480px) {
+  :where(
+    .ui-btn, .btn, .head-btn, .find-btn, .back-btn,
+    .tcard button, .admin-tag button, .img-toolbar button, .chat-batch button
+  ) {
+    flex: 0 1 auto;
+    white-space: normal;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}

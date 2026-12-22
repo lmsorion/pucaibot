@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<script src="/auth-boot.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PUC AI Bot · MCP 配置中心</title>
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="icon" type="image/png" href="/favicon.png" />
+<link rel="stylesheet" href="/css/app.css" />
+<link rel="stylesheet" href="/css/shell.css" />
+<link rel="stylesheet" href="/css/mcp.css?v=2" />
+<script src="/mcp-tokens.js?v=2" defer></script>
+</head>
+<body class="app-shell" data-nav="mcp-tokens">
+<script src="/js/shell.js"></script>
+<main class="ui-page mcp-page">
+  <header class="ui-page-heading">
+    <div>
+      <p class="ui-eyebrow">MCP WORKBENCH</p>
+      <h1 class="ui-title">MCP 配置中心</h1>
+      <p class="ui-description">管理工作台对外提供的 <strong>MCP Server</strong>（个人 Token 与一键复制 <code>mcp.json</code>），以及个人接入外部的 <strong>MCP Client</strong> 配置。</p>
+    </div>
+    <div class="ui-page-actions">
+      <button class="ui-btn" id="mcpRefreshAll" type="button">刷新状态</button>
+    </div>
+  </header>
+
+  <nav class="mcp-tabs" role="tablist" aria-label="MCP 功能分区">
+    <button class="mcp-tab active" id="tabBtnServer" type="button" role="tab" aria-selected="true" data-tab="server">
+      <span>MCP Server（对外提供）</span>
+      <span class="mcp-tab-badge" id="badgeMyTokens">0</span>
+    </button>
+    <button class="mcp-tab" id="tabBtnClient" type="button" role="tab" aria-selected="false" data-tab="client">
+      <span>MCP Client（个人外部接入）</span>
+      <span class="mcp-tab-badge" id="badgeMyClients">0</span>
+    </button>
+    <button class="mcp-tab" id="tabBtnAdmin" type="button" role="tab" aria-selected="false" data-tab="admin" hidden>
+      <span>用户 Token 管理</span>
+      <span class="mcp-tab-badge admin" id="badgeAdminTokens">管理员</span>
+    </button>
+  </nav>
+
+  <p class="mcp-inline-msg" id="mcpGlobalStatus" role="status"></p>
+
+  <!-- ==================== TAB 1: MCP SERVER ==================== -->
+  <section class="ui-stack" id="panelServer" role="tabpanel" aria-labelledby="tabBtnServer">
+    <article class="ui-panel mcp-hero-panel">
+      <div class="mcp-panel-head">
+        <div>
+          <span class="mcp-kicker">MCP SERVER · INBOUND</span>
+          <h2>MCP 连接管理</h2>
+          <p class="mcp-panel-sub">沿用当前 PUC AI Bot 登录会话签发个人 Token；复制下方 <code>mcp.json</code> 到 Cursor / Antigravity / Claude 即可调用本工作台工具。</p>
+        </div>
+        <button class="ui-btn ui-btn-sm" id="btnRefreshServer" type="button">刷新</button>
+      </div>
+
+      <div class="mcp-stats-row">
+        <div class="mcp-stat">
+          <span class="mcp-stat-label">状态</span>
+          <span class="mcp-stat-value"><span class="dot ok" id="stServerDot"></span><span id="stServerEnabled">已启用</span></span>
+        </div>
+        <div class="mcp-stat">
+          <span class="mcp-stat-label">协议</span>
+          <span class="mcp-stat-value" id="stServerProtocol">Streamable HTTP</span>
+        </div>
+        <div class="mcp-stat">
+          <span class="mcp-stat-label">我的有效 Token</span>
+          <span class="mcp-stat-value" id="stMyTokenCount">-</span>
+        </div>
+        <div class="mcp-stat" id="stAdminTokenStat" hidden>
+          <span class="mcp-stat-label">全站有效 Token</span>
+          <span class="mcp-stat-value" id="stTotalTokenCount">-</span>
+        </div>
+        <div class="mcp-stat">
+          <span class="mcp-stat-label">可用工具</span>
+          <span class="mcp-stat-value" id="stToolCount">-</span>
+        </div>
+      </div>
+
+      <div class="mcp-section-block">
+        <div class="mcp-field">
+          <label class="mcp-field-label" for="mcpUrlInput">MCP URL</label>
+          <div class="mcp-copy-row">
+            <input class="ui-field" id="mcpUrlInput" type="text" readonly />
+            <button class="ui-btn" id="btnCopyMcpUrl" type="button">复制</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="mcp-section-block">
+        <h3 class="mcp-section-title">1. 当前登录</h3>
+        <p class="mcp-section-hint">使用当前 PUC AI Bot 登录会话；签发的 Token 绑定当前账号权限与身份，无需再次输入密码。</p>
+        <div class="mcp-session-badge" id="mcpSessionBadge">正在识别当前登录账号…</div>
+      </div>
+
+      <div class="mcp-section-block">
+        <h3 class="mcp-section-title">2. 个人 MCP Token</h3>
+        <p class="mcp-section-hint">明文采用服务端对称加密保存，随时可点击「显示我的 Token」找回；也可按设备签发多个 Token 分别管理。</p>
+
+        <form id="tokenCreateForm">
+          <div class="mcp-issue-grid">
+            <div class="mcp-field">
+              <label class="mcp-field-label" for="tokenNameInput">Token 名称</label>
+              <input class="ui-field" id="tokenNameInput" name="name" type="text" value="Cursor / IDE" placeholder="例如 Cursor 工作电脑" maxlength="128" required />
+            </div>
+            <div class="mcp-field">
+              <label class="mcp-field-label" for="tokenExpiresInput">到期时间（选填，留空永不过期）</label>
+              <input class="ui-field" id="tokenExpiresInput" name="expires" type="datetime-local" />
+            </div>
+            <label class="mcp-check-inline" title="勾选后签发新 Token 时会自动吊销当前账号之前的有效 Token">
+              <input id="tokenRotateCheck" type="checkbox" />
+              <span>作废旧 Token</span>
+            </label>
+          </div>
+          <div class="mcp-btn-row">
+            <button class="ui-btn ui-btn-primary" id="btnIssueToken" type="submit">签发我的 Token</button>
+            <button class="ui-btn" id="btnRevealMyToken" type="button">显示我的 Token</button>
+            <button class="ui-btn ui-btn-danger-outline" id="btnRevokeAllMine" type="button">吊销我的全部 Token</button>
+          </div>
+        </form>
+
+        <p class="mcp-inline-msg" id="mcpTokenMsg" aria-live="polite"></p>
+
+        <div class="mcp-field" style="margin-top:12px">
+          <label class="mcp-field-label" for="mcpTokenPlain">
+            <span>我的 Token（明文）</span>
+            <span class="mcp-mono muted" id="mcpTokenActiveLabel"></span>
+          </label>
+          <div class="mcp-copy-row">
+            <input class="ui-field" id="mcpTokenPlain" type="password" readonly placeholder="签发或点击「显示我的 Token」后可见" autocomplete="off" />
+            <button class="ui-btn" id="btnToggleTokenVis" type="button" title="显示或隐藏明文" aria-label="显示或隐藏明文">◉</button>
+            <button class="ui-btn" id="btnCopyTokenPlain" type="button">复制 Token</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="mcp-section-block">
+        <div class="mcp-field">
+          <div class="mcp-field-label">
+            <span>3. 快速复制 mcp.json（Cursor / Antigravity / Claude 通用）</span>
+            <span class="mcp-pill" id="mcpJsonStatePill">占位符模板</span>
+          </div>
+          <textarea class="mcp-code-box" id="mcpJsonPreview" rows="10" readonly spellcheck="false"></textarea>
+        </div>
+        <div class="mcp-btn-row" style="margin-top:10px">
+          <button class="ui-btn ui-btn-primary" id="btnCopyMcpJson" type="button">一键复制 mcp.json（含我的 Token）</button>
+          <button class="ui-btn" id="btnCopyMcpJsonTemplate" type="button">仅复制配置模板</button>
+        </div>
+      </div>
+    </article>
+
+    <section class="ui-panel">
+      <header class="ui-card-head">
+        <h2>我的 Token 列表</h2>
+        <span class="hint">每条有效 Token 均可单独找回明文、一键复制 <code>mcp.json</code> 或随时吊销。</span>
+      </header>
+      <div class="mcp-table-wrap">
+        <table class="mcp-table" id="myTokensTable">
+          <thead>
+            <tr>
+              <th>名称</th>
+              <th>Token 脱敏</th>
+              <th>状态</th>
+              <th>创建时间</th>
+              <th>到期时间</th>
+              <th>最后使用</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="myTokensBody">
+            <tr><td colspan="7" class="muted">正在加载…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="ui-panel">
+      <header class="ui-card-head">
+        <h2>当前对外提供的 MCP 工具</h2>
+        <span class="hint">外部客户端连上本工作台 <code>/mcp</code> 后可发现和调用以下工具。</span>
+      </header>
+      <div class="ui-card-body">
+        <div class="mcp-tools-grid" id="serverToolsGrid">
+          <p class="muted">正在加载工具清单…</p>
+        </div>
+      </div>
+    </section>
+  </section>
+
+  <!-- ==================== TAB 2: MCP CLIENT ==================== -->
+  <section class="ui-stack" id="panelClient" role="tabpanel" aria-labelledby="tabBtnClient" hidden>
+    <div class="mcp-callout">
+      <div>
+        <strong>MCP Client（工作台接入外部 MCP 服务）</strong>
+        <p>可接入你自己的 <code>puc-deployment</code>、PoC 终端模拟器、<code>remote-shell</code> 或其他 HTTP / SSE MCP Server。个人配置按账号隔离，HTTP Headers（如个人 Authorization Token）均加密保存在服务端。</p>
+      </div>
+    </div>
+
+    <section class="ui-panel">
+      <header class="ui-card-head">
+        <h2>我的个人 MCP Servers</h2>
+        <div class="spacer"></div>
+        <div class="ui-toolbar">
+          <button class="ui-btn ui-btn-sm" id="btnExportMyClients" type="button">复制我的 mcp.json</button>
+          <button class="ui-btn ui-btn-sm" id="btnImportMyClients" type="button">导入 Cursor mcp.json</button>
+          <button class="ui-btn ui-btn-primary ui-btn-sm" id="btnAddMyClient" type="button">+ 添加 MCP Server</button>
+        </div>
+      </header>
+      <div class="ui-card-body">
+        <p class="mcp-inline-msg" id="mcpClientMsg" aria-live="polite" style="margin-bottom:10px"></p>
+        <div class="mcp-client-list" id="myClientsList"></div>
+        <div class="mcp-empty" id="myClientsEmpty" hidden>
+          <h3>还没有配置个人外部 MCP Server</h3>
+          <p>支持直接粘贴 Cursor / <code>puc-deployment</code> 的 <code>mcp.json</code>，或手动填写 HTTP / SSE 地址与个人 Token。</p>
+          <div class="mcp-btn-row" style="justify-content:center">
+            <button class="ui-btn ui-btn-primary" id="btnEmptyAddClient" type="button">+ 添加 MCP Server</button>
+            <button class="ui-btn" id="btnEmptyImportClient" type="button">导入 Cursor mcp.json</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="ui-panel">
+      <header class="ui-card-head">
+        <h2>平台公共 MCP Servers（全局只读概览）</h2>
+        <div class="spacer"></div>
+        <a class="ui-btn ui-btn-sm" id="linkGlobalMcpSettings" href="/settings.html#mcpSec" hidden>前往系统设置管理公共 MCP →</a>
+      </header>
+      <div class="ui-card-body">
+        <p class="mcp-section-hint" style="margin-bottom:10px">以下为管理员配置的平台公共外部 MCP 服务（供全局工作台共享使用），包含容器内 <code>stdio</code> 与公共 HTTP/SSE 服务。</p>
+        <div class="mcp-client-list" id="globalClientsList">
+          <p class="muted">正在加载平台公共 MCP 状态…</p>
+        </div>
+      </div>
+    </section>
+  </section>
+
+  <!-- ==================== TAB 3: ADMIN TOKEN GOVERNANCE ==================== -->
+  <section class="ui-stack" id="panelAdmin" role="tabpanel" aria-labelledby="tabBtnAdmin" hidden>
+    <article class="ui-panel mcp-hero-panel">
+      <div class="mcp-panel-head">
+        <div>
+          <span class="mcp-kicker">ADMIN GOVERNANCE</span>
+          <h2>全站用户 MCP Token 管理</h2>
+          <p class="mcp-panel-sub">查看全站用户的个人 MCP Token 使用情况；支持搜索、吊销任意用户 Token、管理单用户工具权限及代发 Token。</p>
+        </div>
+        <div class="ui-toolbar">
+          <button class="ui-btn ui-btn-sm" id="btnAdminRefresh" type="button">刷新列表</button>
+          <button class="ui-btn ui-btn-primary ui-btn-sm" id="btnAdminIssueOpen" type="button">+ 为用户签发 Token</button>
+        </div>
+      </div>
+
+      <div class="mcp-stats-row">
+        <div class="mcp-stat">
+          <span class="mcp-stat-label">有效 Token</span>
+          <span class="mcp-stat-value" id="admStatActive">-</span>
+        </div>
+        <div class="mcp-stat">
+          <span class="mcp-stat-label">活跃用户数</span>
+          <span class="mcp-stat-value" id="admStatUsers">-</span>
+        </div>
+        <div class="mcp-stat">
+          <span class="mcp-stat-label">已吊销</span>
+          <span class="mcp-stat-value" id="admStatRevoked">-</span>
+        </div>
+        <div class="mcp-stat">
+          <span class="mcp-stat-label">已过期</span>
+          <span class="mcp-stat-value" id="admStatExpired">-</span>
+        </div>
+        <div class="mcp-stat">
+          <span class="mcp-stat-label">总记录</span>
+          <span class="mcp-stat-value" id="admStatTotal">-</span>
+        </div>
+      </div>
+
+      <div class="mcp-filter-bar">
+        <input class="ui-field" id="adminSearchInput" type="search" placeholder="搜索工号、姓名、Token 名称或前缀…" />
+        <select class="ui-field" id="adminStatusFilter" aria-label="按状态筛选">
+          <option value="">全部状态</option>
+          <option value="active">仅有效</option>
+          <option value="revoked">已吊销</option>
+          <option value="expired">已过期</option>
+        </select>
+        <button class="ui-btn" id="btnAdminSearch" type="button">筛选</button>
+      </div>
+
+      <p class="mcp-inline-msg" id="mcpAdminMsg" style="padding:8px var(--card-pad) 0" aria-live="polite"></p>
+
+      <div class="mcp-table-wrap">
+        <table class="mcp-table" id="adminTokensTable">
+          <thead>
+            <tr>
+              <th>用户</th>
+              <th>名称</th>
+              <th>Token 脱敏</th>
+              <th>状态</th>
+              <th>创建时间</th>
+              <th>到期时间</th>
+              <th>最后使用</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="adminTokensBody">
+            <tr><td colspan="8" class="muted">正在加载…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <section class="ui-panel">
+      <details class="mcp-audit-details" id="adminAuditDetails">
+        <summary>
+          <span>MCP 审计日志（最近 100 条）</span>
+          <span class="hint">点击展开查看 Token 签发、吊销与 MCP 工具调用记录</span>
+        </summary>
+        <div class="mcp-table-wrap">
+          <table class="mcp-table">
+            <thead>
+              <tr>
+                <th>时间</th>
+                <th>用户</th>
+                <th>操作</th>
+                <th>工具 / 目标</th>
+                <th>结果</th>
+                <th>来源 IP</th>
+              </tr>
+            </thead>
+            <tbody id="adminAuditBody">
+              <tr><td colspan="6" class="muted">展开后自动加载…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+  </section>
+</main>
+
+<!-- 弹窗 1：个人 MCP Client 新增 / 编辑 / 导入 -->
+<dialog class="mcp-dialog" id="clientDialog" aria-labelledby="clientDialogTitle">
+  <header class="ui-card-head">
+    <h2 id="clientDialogTitle">添加个人 MCP Server</h2>
+    <div class="spacer"></div>
+    <button class="ui-btn ui-btn-sm" id="btnCloseClientDialog" type="button" aria-label="关闭">×</button>
+  </header>
+  <form id="clientForm">
+    <div class="mcp-dialog-body">
+      <div class="mcp-seg" id="clientModeSeg">
+        <button class="on" id="clientModeFormBtn" type="button">表单配置</button>
+        <button id="clientModeJsonBtn" type="button">JSON / Cursor 导入</button>
+      </div>
+
+      <div id="clientFormPane" class="ui-stack" style="gap:12px">
+        <div class="mcp-field">
+          <label class="mcp-field-label" for="cfName">Server 名称 *</label>
+          <input class="ui-field" id="cfName" type="text" placeholder="例如 puc-deployment、poc-ue" maxlength="128" autocomplete="off" />
+        </div>
+        <div class="mcp-field">
+          <label class="mcp-field-label" for="cfTransport">传输协议</label>
+          <select class="ui-field" id="cfTransport">
+            <option value="http">HTTP（Streamable HTTP · 推荐）</option>
+            <option value="sse">SSE（Server-Sent Events）</option>
+          </select>
+        </div>
+        <div class="mcp-field">
+          <label class="mcp-field-label" for="cfUrl">MCP URL *</label>
+          <input class="ui-field" id="cfUrl" type="url" placeholder="http://192.168.59.163:8791/mcp" autocomplete="off" />
+        </div>
+        <div class="mcp-field">
+          <label class="mcp-field-label" for="cfDesc">备注说明（选填）</label>
+          <input class="ui-field" id="cfDesc" type="text" placeholder="例如 个人编译部署 MCP" maxlength="300" />
+        </div>
+        <div class="mcp-field">
+          <div class="mcp-field-label">
+            <span>HTTP Headers（例如 Authorization）</span>
+            <button class="ui-btn ui-btn-sm" id="btnAddHeaderRow" type="button">+ 添加 Header</button>
+          </div>
+          <div class="mcp-kv-list" id="cfHeadersList"></div>
+          <span class="hint">填写 <code>Authorization</code> 时可直接粘贴 <code>pucut_</code> 或 <code>puc_mcp_</code> Token，保存自动补全 <code>Bearer </code> 前缀。已保存值默认显示掩码，点「显示」可核对本人明文。</span>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center">
+          <label class="mcp-check-inline">
+            <input id="cfEnabled" type="checkbox" checked />
+            <span>启用此 Server</span>
+          </label>
+          <label class="mcp-check-inline">
+            <input id="cfTestAfterSave" type="checkbox" checked />
+            <span>保存后立即测试连接并发现工具</span>
+          </label>
+        </div>
+      </div>
+
+      <div id="clientJsonPane" class="mcp-field" hidden>
+        <label class="mcp-field-label" for="cfJsonInput">粘贴 Cursor / Antigravity mcp.json</label>
+        <textarea class="mcp-code-box" id="cfJsonInput" rows="12" spellcheck="false" placeholder='{"mcpServers":{"puc-deployment":{"url":"http://192.168.59.163:8791/mcp","headers":{"Authorization":"Bearer pucut_xxx"}}}}'></textarea>
+        <span class="hint">支持 <code>mcpServers</code> 对象、<code>servers</code> 数组或单个 Server 对象；仅支持 HTTP/SSE 远程地址，同名配置将覆盖更新。</span>
+      </div>
+
+      <p class="mcp-inline-msg" id="clientDialogMsg" role="alert"></p>
+    </div>
+    <footer class="mcp-dialog-footer">
+      <button class="ui-btn" id="btnCancelClientDialog" type="button">取消</button>
+      <button class="ui-btn ui-btn-primary" id="btnSaveClientDialog" type="submit">保存</button>
+    </footer>
+  </form>
+</dialog>
+
+<!-- 弹窗 2：管理员为用户签发 Token -->
+<dialog class="mcp-dialog" id="adminIssueDialog" aria-labelledby="adminIssueTitle">
+  <header class="ui-card-head">
+    <h2 id="adminIssueTitle">为指定用户签发 MCP Token</h2>
+    <div class="spacer"></div>
+    <button class="ui-btn ui-btn-sm" id="btnCloseAdminIssue" type="button" aria-label="关闭">×</button>
+  </header>
+  <form id="adminIssueForm">
+    <div class="mcp-dialog-body">
+      <div class="mcp-field">
+        <label class="mcp-field-label" for="admUserIdInput">目标用户工号 / ID *</label>
+        <input class="ui-field" id="admUserIdInput" type="text" required maxlength="128" placeholder="例如 210744436" autocomplete="off" />
+      </div>
+      <div class="mcp-field">
+        <label class="mcp-field-label" for="admDisplayInput">显示名（选填）</label>
+        <input class="ui-field" id="admDisplayInput" type="text" maxlength="128" placeholder="留空则默认与工号相同" />
+      </div>
+      <div class="mcp-field">
+        <label class="mcp-field-label" for="admTokenNameInput">Token 名称 *</label>
+        <input class="ui-field" id="admTokenNameInput" type="text" required maxlength="128" value="管理员签发 Token" />
+      </div>
+      <div class="mcp-field">
+        <label class="mcp-field-label" for="admTokenExpiresInput">到期时间（选填）</label>
+        <input class="ui-field" id="admTokenExpiresInput" type="datetime-local" />
+      </div>
+      <label class="mcp-check-inline">
+        <input id="admTokenRotateCheck" type="checkbox" />
+        <span>同时吊销该用户之前的有效 Token</span>
+      </label>
+
+      <div id="adminIssuedBox" hidden class="ui-stack" style="gap:10px;padding-top:8px;border-top:1px solid var(--line)">
+        <div class="mcp-field">
+          <label class="mcp-field-label">已签发 Token（可复制交付给用户，用户本人登录后亦可找回）</label>
+          <div class="mcp-copy-row">
+            <input class="ui-field" id="adminIssuedSecret" type="text" readonly />
+            <button class="ui-btn" id="btnCopyAdminSecret" type="button">复制 Token</button>
+          </div>
+        </div>
+        <div class="mcp-field">
+          <label class="mcp-field-label">对应 mcp.json</label>
+          <textarea class="mcp-code-box" id="adminIssuedJson" rows="7" readonly></textarea>
+          <button class="ui-btn ui-btn-sm" id="btnCopyAdminJson" type="button" style="align-self:flex-start">复制 mcp.json</button>
+        </div>
+      </div>
+
+      <p class="mcp-inline-msg" id="adminIssueMsg" role="alert"></p>
+    </div>
+    <footer class="mcp-dialog-footer">
+      <button class="ui-btn" id="btnCancelAdminIssue" type="button">关闭</button>
+      <button class="ui-btn ui-btn-primary" id="btnSubmitAdminIssue" type="submit">签发 Token</button>
+    </footer>
+  </form>
+</dialog>
+
+<!-- 弹窗 3：管理员配置单用户工具权限 -->
+<dialog class="mcp-dialog" id="adminPermDialog" aria-labelledby="adminPermTitle">
+  <header class="ui-card-head">
+    <h2 id="adminPermTitle">用户 MCP 工具权限</h2>
+    <div class="spacer"></div>
+    <button class="ui-btn ui-btn-sm" id="btnCloseAdminPerm" type="button" aria-label="关闭">×</button>
+  </header>
+  <form id="adminPermForm">
+    <div class="mcp-dialog-body">
+      <p class="mcp-section-hint" id="adminPermSub" style="margin:0"></p>
+      <div class="ui-stack" id="adminPermList" style="gap:8px"></div>
+      <p class="mcp-inline-msg" id="adminPermMsg" role="alert"></p>
+    </div>
+    <footer class="mcp-dialog-footer">
+      <button class="ui-btn" id="btnCancelAdminPerm" type="button">取消</button>
+      <button class="ui-btn ui-btn-primary" id="btnSaveAdminPerm" type="submit">保存权限</button>
+    </footer>
+  </form>
+</dialog>
+
+<div class="mcp-toast" id="mcpToast" role="status" aria-live="polite"></div>
+</body>
+</html>

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<script src="/auth-boot.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PUC AI Bot · 外场助手</title>
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="icon" type="image/png" href="/favicon.png" />
+<link rel="stylesheet" href="/css/app.css" />
+<link rel="stylesheet" href="/css/shell.css" />
+<link rel="stylesheet" href="/css/conversation.css" />
+<link rel="stylesheet" href="/css/image-library.css" />
+<link rel="stylesheet" href="/css/onsite.css" />
+</head>
+<body class="app-shell onsite-workspace" data-nav="onsite">
+<script src="/js/shell.js"></script>
+<div class="app" id="appGrid">
+  <div class="chat">
+    <div class="chat-head">
+      <div class="chat-heading">
+        <h1 class="t">外场助手</h1>
+        <div class="s">按镜像说明提问，命中后可看原记录、下载镜像。<a href="onsite-images.html#upload">批量上传镜像</a></div>
+      </div>
+      <div class="head-actions">
+        <span class="pill" id="pillLlm"><span class="dot off"></span>LLM</span>
+        <span class="pill" id="pillOnsite"><span class="dot off"></span>外场 未配</span>
+        <button class="head-btn" type="button" onclick="onsiteNewSession();return false">新对话</button>
+        <button class="head-btn" id="previewToggle" type="button" aria-controls="ctxPane">收起侧栏</button>
+      </div>
+      <span class="who" id="whoAgent" hidden>用户：—</span>
+    </div>
+    <div class="banner" id="banner" role="status"></div>
+    <div class="stream" id="stream">
+      <div class="thinking-panel" id="thinkingPanel">
+        <div class="th-hd">思考 / 执行中</div>
+        <div class="th-body" id="thinkingBody"></div>
+      </div>
+    </div>
+    <div class="composer-wrap">
+      <div class="composer">
+        <textarea id="composerInput" aria-label="输入镜像检索问题" placeholder="例如：4.3.010 有哪些镜像；servPkg_Micro_pucgwimsfront…zip 是哪个项目；媒体建连失败 有没有对应镜像"></textarea>
+        <div class="composer-actions">
+          <span class="composer-hint">Enter 发送 · Shift + Enter 换行</span>
+          <button class="ui-btn ui-btn-danger stop" id="stopBtn" type="button" hidden>中断</button>
+          <button class="ui-btn ui-btn-primary send" id="sendBtn" type="button">发送</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="split" id="splitHandle" title="拖动调整侧栏宽度"></div>
+  <div class="ctx" id="ctxPane">
+    <div class="ctx-bar" id="ctxBar">
+      <span class="ttl" id="ctxTitle">镜像列表</span>
+      <div class="ctx-tabs ui-tabs">
+        <button class="ctx-tab ui-tab" type="button" data-pane="hits">检索命中<span class="badge" id="hitBadge">0</span></button>
+        <button class="ctx-tab ui-tab on" type="button" data-pane="images">镜像<span class="badge" id="imgBadge">0</span></button>
+      </div>
+    </div>
+    <div class="ctx-body hits" id="hitsPane">
+      <div id="candBox"><div class="empty">提问后，检索命中会显示在这里</div></div>
+    </div>
+    <div class="ctx-body on" id="imagesPane">
+      <section class="img-filters" aria-label="筛选与排序">
+        <div class="img-toolbar">
+          <input id="imgSearch" type="search" placeholder="按说明、服务名或文件名检索" aria-label="说明检索" autocomplete="off" />
+          <button class="primary" type="button" id="imgSearchBtn">检索</button>
+          <button type="button" id="imgExportBtn" title="按当前说明、时间和标签筛选导出全部结果，不限当前页">导出 Excel</button>
+          <button type="button" id="imgRefresh">刷新</button>
+        </div>
+        <div class="img-toolbar">
+          <span class="lab">操作时间</span>
+          <input id="imgDateFrom" type="date" title="开始日期，可空" />
+          <span class="lab">至</span>
+          <input id="imgDateTo" type="date" title="结束日期，可空" />
+        </div>
+        <div class="tag-filter">
+          <span class="lab">标签检索</span>
+          <div class="tag-filter-selects">
+            <div id="imgFieldSelects" class="tag-filter-builder tag-filter-group">
+              <label class="tag-filter-item"><span>类型</span><select id="imgFilterKind" aria-label="标签类型"></select></label>
+              <label class="tag-filter-item"><span>取值</span>
+                <div class="combo" id="imgFilterValCombo" data-filter-combo>
+                  <input id="imgFilterVal" type="text" placeholder="请先选择类型" autocomplete="off" aria-label="标签取值" disabled />
+                  <button type="button" class="combo-caret" tabindex="-1" data-combo-caret aria-label="打开选项"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></button>
+                </div>
+              </label>
+              <button type="button" id="imgFilterAdd">加入</button>
+            </div>
+          </div>
+          <div class="tag-filter-chips" id="imgTagSelects"></div>
+        </div>
+        <div class="tag-filter sort-filter" id="imgSortBar">
+          <span class="lab">结果排序</span>
+          <div class="tag-filter-selects">
+            <div class="tag-filter-builder">
+              <label class="tag-filter-item"><span>字段</span><select id="imgSortField" aria-label="排序字段"></select></label>
+              <button type="button" id="imgSortAdd">加入</button>
+            </div>
+          </div>
+          <div class="tag-filter-chips" id="imgSortChips"></div>
+        </div>
+        <details class="filter-help">
+          <summary>筛选、排序与批量操作说明</summary>
+          <p class="hint">标签检索：从已有选项选类型和取值后点加入。「操作人」在类型列表最前，可按工号或姓名筛。点开取值下拉后可搜索选项。都可不选。与说明同时用为「与」。导出 Excel 按当前筛选导出全部结果，不限当前页。</p>
+          <p class="hint">结果排序：默认按操作时间从新到旧。加入字段后按加入顺序把同类挨在一起（服务按包名归到具体服务），同一类内再按操作时间从新到旧。芯片 × 去掉该级。列表翻页、导出 Excel、打包下载使用同一顺序。</p>
+          <p class="hint">批量操作：全选当前筛选下的全部页，不只本页。打包下载按勾选。每个压缩包最多 30 个镜像，超出自动拆成多个包后一次下载。大文件由浏览器下载栏保存，支持暂停后续传；完成后可点「重新下载」。删除一次最多 30 个。</p>
+        </details>
+      </section>
+      <div class="img-toolbar batch" id="imgBatchBar">
+        <label class="pick-all"><input type="checkbox" id="imgSelectPage" /> 全选</label>
+        <span class="count" id="imgBatchCount">已选 0</span>
+        <span class="spacer"></span>
+        <button type="button" id="imgBatchClear" disabled>清空</button>
+        <button class="primary" type="button" id="imgBatchDl" disabled>打包下载</button>
+        <button type="button" data-pack-retry hidden>重新下载</button>
+        <button class="danger" type="button" id="imgBatchDel" disabled>批量删除</button>
+        <span id="imgBatchMsg" class="hint"></span>
+        <div class="pack-progress" id="imgPackProgress" data-pack-progress>
+          <div class="pack-progress-track"><i id="imgPackFill" data-pack-fill></i></div>
+          <span class="pack-progress-pct" id="imgPackPct" data-pack-pct>0%</span>
+        </div>
+      </div>
+      <div class="img-meta" id="imgMeta">加载中…</div>
+      <div class="img-list" id="imgList"><div class="empty">正在加载镜像列表…</div></div>
+      <div class="img-pager" id="imgPager"></div>
+    </div>
+  </div>
+</div>
+<div class="pack-toast" id="imgPackToast">
+  <div class="pack-toast-head">
+    <strong data-pack-toast-title>正在打包</strong>
+    <span class="pack-toast-msg" data-pack-toast-msg></span>
+    <button class="ui-btn ui-btn-sm" type="button" id="imgPackRetry" data-pack-retry hidden>重新下载</button>
+    <button class="pack-toast-close" type="button" id="imgPackToastClose" aria-label="关闭">×</button>
+  </div>
+  <div class="pack-progress on" data-pack-progress>
+    <div class="pack-progress-track"><i data-pack-fill></i></div>
+    <span class="pack-progress-pct" data-pack-pct>0%</span>
+  </div>
+</div>
+<script src="/marked.min.js"></script>
+<script src="/purify.min.js"></script>
+<script src="/pagination.js?v=onsite-entry-unit-v1"></script>
+<script src="/frs-file.js?v=frs-v1"></script>
+<script src="/onsite.js?v=shell-v1"></script>
+</body>
+</html>

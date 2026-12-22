@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<script src="/auth-boot.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PUC AI Bot - 知识库</title>
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="icon" type="image/png" href="/favicon.png" />
+<link rel="stylesheet" href="/css/app.css" />
+<link rel="stylesheet" href="/css/shell.css" />
+<link rel="stylesheet" href="/css/admin.css" />
+<link rel="stylesheet" href="/css/library.css" />
+<link rel="stylesheet" href="/css/knowledge.css" />
+</head>
+<body class="app-shell admin-page knowledge-page library-page" data-nav="knowledge">
+<script src="/js/shell.js"></script>
+<main class="ui-page">
+  <header class="ui-page-heading">
+    <div>
+      <h1 class="ui-title">知识库文档</h1>
+      <p class="ui-description">上传手册后依次完成解析、AI 生成用途、打标签、切块入库；入库的文档才会被知识问答检索到。</p>
+    </div>
+    <div class="ui-page-actions">
+      <a class="ui-btn" href="tools.html">去上传工具包</a>
+    </div>
+  </header>
+
+  <div class="storage-hint" id="storageHint" role="status">存储状态加载中…</div>
+
+  <div class="sec ui-panel">
+    <div class="h">上传文档</div>
+    <div class="b">
+      <div class="drop" id="dropZone">
+        <span id="dropLabel">拖拽文件到此处，或点击选择。松开后立即解析文档</span>
+        <span class="hint">支持 .doc / .docx / .md / .html / .pdf。HTML 带 ./images/ 图片或 ./resource/ 脚本等附件时，请连同附件打成 .zip 上传。</span>
+        <input type="file" id="fileInput" accept=".doc,.docx,.md,.markdown,.html,.htm,.pdf,.zip,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/markdown,text/html,application/pdf,application/zip" style="display:none"/>
+      </div>
+      <div class="tags" id="tagPicks" style="display:none"></div>
+      <div class="admin-tag" id="adminTagBox" style="display:none">
+        <input id="newTagName" placeholder="新标签名（仅超管）" />
+        <button class="btn" type="button" id="addTagBtn">新增标签</button>
+      </div>
+      <div class="msg" id="uploadMsg"></div>
+    </div>
+  </div>
+
+  <div class="sec ui-panel" id="parseTaskSec">
+    <div class="h">文档任务<span class="hint">拖入后先解析，完成后再做后面三步；哪一步失败都可以删除或继续</span></div>
+    <div class="b">
+      <div class="task-tabs" id="taskTabs">
+        <button class="task-tab on" type="button" data-task-tab="active">正在处理 <b id="taskActiveCount">0</b></button>
+        <button class="task-tab" type="button" data-task-tab="done">已完成 <b id="taskDoneCount">0</b></button>
+      </div>
+      <div id="parseTaskBoard">
+        <div class="muted" id="parseTaskEmpty">还没有任务。把文档拖进上方区域后，解析会在这里进行。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec ui-panel">
+    <div class="h">已入库文档</div>
+    <div class="b">
+      <div class="doc-filters">
+        <input id="filterFilename" placeholder="文档名模糊查询" />
+        <input id="filterUploader" placeholder="上传人查询" />
+        <select id="filterKind">
+          <option value="document" selected>仅文档</option>
+          <option value="all">全部类型</option>
+          <option value="tool_package">仅工具包</option>
+        </select>
+        <button class="btn primary" type="button" id="filterBtn">查询</button>
+        <button class="btn" type="button" id="filterResetBtn">重置</button>
+      </div>
+      <div class="list-box">
+        <div class="list-wait" id="docListWait"><span class="spin"></span><span data-wait-text>正在加载列表</span></div>
+        <div class="table-wrap ui-table-scroll" tabindex="0" role="region" aria-label="已入库文档">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th class="col-name">文件名</th>
+                <th class="col-purpose">用途</th>
+                <th class="col-meta">状态</th>
+                <th class="col-tags">标签</th>
+                <th class="col-user">上传人</th>
+                <th class="col-time">上传时间</th>
+                <th class="col-ops">操作</th>
+              </tr>
+            </thead>
+            <tbody id="docRows"><tr><td colspan="7" class="muted">加载中…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      <div id="docPager"></div>
+    </div>
+  </div>
+
+  <div class="sec ui-panel">
+    <div class="h">调试检索<span class="hint">用关键词看看知识库实际会命中哪些切块</span></div>
+    <div class="b">
+      <div class="search">
+        <input id="searchQ" placeholder="例如：GPS 定时上报 / 抓包工具" />
+        <select id="searchKind">
+          <option value="all" selected>全部</option>
+          <option value="document">文档</option>
+          <option value="tool_package">工具包</option>
+        </select>
+        <button class="btn primary" type="button" id="searchBtn">检索</button>
+      </div>
+      <div id="searchOut" class="search-out">输入关键词后点击检索</div>
+    </div>
+  </div>
+</main>
+<div class="mask" id="purposeViewMask" onclick="if(event.target===this)closePurposeView()">
+  <div class="modal purpose-modal" role="dialog" aria-modal="true" aria-labelledby="purposeViewTitle">
+    <h3 id="purposeViewTitle">用途提示词</h3>
+    <div class="muted" id="purposeViewFilename" style="margin-bottom:10px"></div>
+    <input type="hidden" id="purposeViewDocId" value="" />
+    <input type="hidden" id="purposeViewKind" value="document" />
+    <textarea id="purposeViewBody" class="purpose-edit" maxlength="300" placeholder="填写用途提示词：讲什么 / 适用场景"></textarea>
+    <div class="char-count" id="purposeViewCharCount">0 / 300</div>
+    <div id="purposeViewAliasesWrap" style="display:none;margin-top:10px">
+      <div class="muted" style="margin-bottom:6px">常用称呼（逗号分隔，工具包必填）</div>
+      <input class="ui-field" id="purposeViewAliases" placeholder="例如：抓包工具、协议分析" />
+    </div>
+    <div class="purpose-msg" id="purposeViewMsg" role="status"></div>
+    <div class="actions">
+      <button class="btn" type="button" id="purposeViewRegenBtn" onclick="regenPurposeFromDoc()">AI 重读生成</button>
+      <button class="btn" type="button" onclick="closePurposeView()">取消</button>
+      <button class="btn primary" type="button" id="purposeViewSaveBtn" onclick="savePurposeFromView()">保存</button>
+    </div>
+  </div>
+</div>
+<div class="mask" id="simLinkMask" onclick="if(event.target===this)closeSimLink()">
+  <div class="modal purpose-modal" role="dialog" aria-modal="true" aria-labelledby="simLinkTitle">
+    <h3 id="simLinkTitle">关联模拟工具</h3>
+    <div class="muted" id="simLinkHint">勾选后，该文档会出现在对应模拟工具页。HTML 在工具页预览，其它格式提供下载。</div>
+    <input type="hidden" id="simLinkDocId" value="" />
+    <div class="sim-picks" id="simLinkPicks"></div>
+    <div class="purpose-msg" id="simLinkMsg" role="status"></div>
+    <div class="actions">
+      <button class="btn" type="button" onclick="closeSimLink()">取消</button>
+      <button class="btn primary" type="button" id="simLinkSave" onclick="saveSimLink()">保存</button>
+    </div>
+  </div>
+</div>
+<div class="mask" id="tagEditorMask" onclick="if(event.target===this)closeTagEditor()">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="tagEditorTitle">
+    <h3 id="tagEditorTitle">重新打标签</h3>
+    <input type="hidden" id="tagEditorDocId" value="" />
+    <div class="tags" id="tagEditorPicks"></div>
+    <div class="actions">
+      <button class="btn" type="button" onclick="closeTagEditor()">取消</button>
+      <button class="btn primary" type="button" id="tagEditorSave" onclick="saveDocTags()">保存</button>
+    </div>
+  </div>
+</div>
+<div class="mask" id="chunkMask" onclick="if(event.target===this)closeChunks()">
+  <div class="modal chunk-modal" role="dialog" aria-modal="true" aria-labelledby="chunkTitle">
+    <h3 id="chunkTitle">切块文字</h3>
+    <div class="chunk-list" id="chunkList"></div>
+    <div class="actions">
+      <button class="btn" type="button" onclick="closeChunks()">关闭</button>
+    </div>
+  </div>
+</div>
+<script src="pagination.js"></script>
+<script src="frs-file.js?v=upload-wait-v1"></script>
+<script src="knowledge.js?v=authorization-v1"></script>
+</body>
+</html>

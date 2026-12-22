@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<script src="/auth-boot.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PUC AI Bot · 知识库问答</title>
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="icon" type="image/png" href="/favicon.png" />
+<link rel="stylesheet" href="/css/app.css" />
+<link rel="stylesheet" href="/css/shell.css" />
+<link rel="stylesheet" href="/css/conversation.css" />
+<link rel="stylesheet" href="/css/chat.css" />
+</head>
+<body class="app-shell chat-page" data-nav="chat">
+<script src="/js/shell.js"></script>
+<div class="app">
+  <main class="chat" aria-labelledby="agentTitle">
+    <header class="chat-head">
+      <div class="chat-heading">
+        <h1 class="t" id="agentTitle">知识库问答</h1>
+        <p class="s" id="agentSub">检索手册、查询 PUC 版本，或附上截图说明问题</p>
+      </div>
+      <div class="head-actions">
+        <a class="ui-btn chat-context-link" href="#chatContext">检索与会话</a>
+        <button class="ui-btn" type="button" onclick="newSession();return false">新对话</button>
+      </div>
+    </header>
+    <div class="banner" id="banner" role="status"></div>
+    <div class="stream" id="stream" role="region" aria-label="对话记录" tabindex="0">
+      <div class="thinking-panel" id="thinkingPanel" aria-live="polite">
+        <div class="th-hd">思考 / 执行中</div>
+        <div class="th-body" id="thinkingBody"></div>
+      </div>
+    </div>
+    <div class="confirm-dock" id="confirmDock" aria-live="polite">
+      <div class="confirm-dock-inner">
+        <div class="confirm-dock-title">待确认：写操作</div>
+        <div class="confirm-dock-summary" id="confirmSummary"></div>
+        <div class="confirm-dock-tool" id="confirmTool"></div>
+        <div class="risk" id="confirmRisk">write_confirm_required</div>
+        <div class="btns">
+          <button class="ui-btn ui-btn-primary" id="confirmApproveBtn" type="button">确认执行</button>
+          <button class="ui-btn" id="confirmCancelBtn" type="button">取消</button>
+        </div>
+      </div>
+    </div>
+    <div class="composer-wrap">
+      <div class="composer">
+        <div class="attachbar" id="attachBar"></div>
+        <input type="file" id="imageInput" accept="image/*" multiple style="display:none" />
+        <textarea id="composerInput" aria-label="输入问题" placeholder="输入问题，或直接粘贴截图"></textarea>
+        <div class="composer-actions">
+          <button class="ui-btn ui-btn-ghost attach" id="attachBtn" type="button" title="添加图片（也可直接粘贴截图）">添加图片</button>
+          <span class="composer-hint">Enter 发送 · Shift + Enter 换行</span>
+          <button class="ui-btn ui-btn-danger stop" id="stopBtn" type="button" hidden title="中断当前思考/执行">中断</button>
+          <button class="ui-btn ui-btn-primary send" id="sendBtn" type="button">发送</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <aside class="ctx" id="chatContext" aria-label="检索与会话" tabindex="-1">
+    <section class="context-section" aria-labelledby="searchResultsTitle">
+      <h2 id="searchResultsTitle">检索命中</h2>
+      <div class="box" id="candBox"><div class="empty">知识库检索结果将在此展示</div></div>
+    </section>
+    <section class="context-section" aria-labelledby="sessionContextTitle">
+      <h2 id="sessionContextTitle">当前会话</h2>
+      <div class="box">
+        <div class="cand"><div class="m">待确认动作</div><div id="ctxPending">—</div></div>
+        <div class="cand"><div class="m">知识库</div><div id="ctxKnowledge">未就绪</div></div>
+      </div>
+    </section>
+    <section class="context-section" aria-labelledby="serviceStatusTitle">
+      <h2 id="serviceStatusTitle">服务状态</h2>
+      <div class="pills">
+        <span class="pill" id="pillLlm"><span class="dot ok"></span>LLM</span>
+        <span class="pill" id="pillPg"><span class="dot off"></span>PostgreSQL 未配</span>
+        <span class="pill" id="pillKnowledge"><span class="dot off"></span>知识库 未配</span>
+        <span class="pill" id="pillFtp"><span class="dot off"></span>FTP 未配</span>
+      </div>
+      <p class="who" id="whoAgent">用户：local</p>
+    </section>
+    <script>
+    (function () {
+      // author:AI_orion 同步恢复服务状态，避免等 /api/status 时闪「未配」
+      try {
+        var raw = sessionStorage.getItem("aibot_status_pills");
+        if (!raw) return;
+        var c = JSON.parse(raw);
+        if (!c || typeof c !== "object") return;
+        function pill(id, ok, label, optional) {
+          var el = document.getElementById(id);
+          if (!el) return;
+          var cls = ok ? "ok" : optional ? "off" : "warn";
+          var text = ok ? label : label + " 未配";
+          el.innerHTML = '<span class="dot ' + cls + '"></span>' + text;
+        }
+        pill("pillLlm", !!c.llm, "LLM", false);
+        pill("pillPg", !!c.pg, "PostgreSQL", true);
+        pill("pillKnowledge", !!c.knowledge, "知识库", true);
+        pill("pillFtp", !!c.ftp, "FTP", true);
+        var who = document.getElementById("whoAgent");
+        if (who && c.who) who.textContent = c.who;
+      } catch (e) {}
+    })();
+    </script>
+  </aside>
+</div>
+<div class="log-dock collapsed" id="logDock">
+  <div class="log-dock-head" id="logDockHead" title="展开/收起运行日志">
+    <span class="ttl">运行日志</span>
+    <span class="hint" id="logDockHint">uvicorn / HTTP / 业务</span>
+    <div class="log-dock-actions" onclick="event.stopPropagation()">
+      <button class="ui-btn ui-btn-sm" type="button" id="logClearBtn">清空</button>
+      <button class="ui-btn ui-btn-sm" type="button" id="logToggleBtn" aria-controls="logDockBody" aria-expanded="false">展开</button>
+    </div>
+  </div>
+  <div class="log-dock-body" id="logDockBody"><pre id="logView"></pre></div>
+</div>
+<div class="ui-overlay modal-overlay" id="changePwdOverlay" onclick="if(event.target===this)closeChangePassword()" hidden>
+  <div class="ui-dialog pwd-modal" role="dialog" aria-modal="true" aria-labelledby="changePwdTitle">
+    <h2 id="changePwdTitle">修改密码</h2>
+    <div class="sub">修改后当前会话保持登录状态</div>
+    <label for="pwdOld">原密码</label>
+    <div class="pw-wrap">
+      <input id="pwdOld" type="password" autocomplete="current-password" />
+      <button class="ui-btn pw-toggle" type="button" data-target="pwdOld" aria-label="显示或隐藏原密码">显示</button>
+    </div>
+    <label for="pwdNew">新密码</label>
+    <div class="pw-wrap">
+      <input id="pwdNew" type="password" autocomplete="new-password" />
+      <button class="ui-btn pw-toggle" type="button" data-target="pwdNew" aria-label="显示或隐藏新密码">显示</button>
+    </div>
+    <label for="pwdNewConfirm">确认新密码</label>
+    <div class="pw-wrap">
+      <input id="pwdNewConfirm" type="password" autocomplete="new-password" />
+      <button class="ui-btn pw-toggle" type="button" data-target="pwdNewConfirm" aria-label="显示或隐藏确认新密码">显示</button>
+    </div>
+    <div class="msg" id="changePwdMsg" role="status"></div>
+    <div class="ui-dialog-actions">
+      <button class="ui-btn" type="button" onclick="closeChangePassword()">取消</button>
+      <button class="ui-btn ui-btn-primary" type="button" id="changePwdSubmit">保存</button>
+    </div>
+  </div>
+</div>
+<script src="/version.js"></script>
+<script src="/vendor/analysis-markdown/marked.umd.js?v=18.1.2"></script>
+<script src="/vendor/analysis-markdown/purify.min.js?v=3.4.17"></script>
+<script src="/app.js?v=shell-v1"></script>
+</body>
+</html>

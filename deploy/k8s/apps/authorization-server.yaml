@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: authorization-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: authorization-server
+  template:
+    metadata:
+      labels:
+        app: authorization-server
+    spec:
+      containers:
+        - name: authorization-server
+          image: pucaibot/authorization-server:0.1.0
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-m", "pucaibot.services.authorization.main"]
+          envFrom:
+            - configMapRef:
+                name: pucaibot-common
+          env:
+            - name: LEGACY_AIBOT_CONFIG
+              value: /etc/legacy-aibot/config.toml
+          volumeMounts:
+            - name: legacy-aibot-config
+              mountPath: /etc/legacy-aibot
+              readOnly: true
+          ports:
+            - name: http
+              containerPort: 8085
+          readinessProbe:
+            httpGet: {path: /health, port: 8085}
+            periodSeconds: 5
+            timeoutSeconds: 2
+          resources:
+            requests: {cpu: 25m, memory: 48Mi}
+            limits: {cpu: 300m, memory: 192Mi}
+      volumes:
+        - name: legacy-aibot-config
+          hostPath: {path: /opt/pucaibot/config, type: Directory}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: authorization-server
+spec:
+  selector: {app: authorization-server}
+  ports:
+    - {name: http, port: 8085, targetPort: 8085}

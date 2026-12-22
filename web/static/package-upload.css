@@ -1,0 +1,305 @@
+/*
+ * author:AI_orion
+ * 版本巡检页「上传日志包」视图：上传表单、日志包库、日志包详情与分析。
+ * 卡片外框用 app.css 的 .ui-panel，AI 日志分析的表单写在 css/puc-version.css。
+ */
+.pkg-sub,
+.pkg-status-line {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.pkg-status-line {
+  margin-block-start: 10px;
+}
+
+.pkg-status-line:empty {
+  display: none;
+}
+
+.pkg-status-line.is-error,
+.pkg-item-error {
+  color: var(--danger);
+}
+
+.pkg-upload-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 14px 16px;
+}
+
+.pkg-upload-form label {
+  display: grid;
+  gap: 5px;
+  min-inline-size: 0;
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.pkg-upload-form .wide {
+  grid-column: 1 / -1;
+}
+
+.pkg-upload-form input {
+  inline-size: 100%;
+}
+
+.pkg-upload-form input[type=file] {
+  padding: 14px;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--panel2);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.pkg-upload-form input[type=file]:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.pkg-upload-form input[type=file]::file-selector-button {
+  margin-inline-end: 12px;
+  padding: 5px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  color: var(--text);
+  font: 500 var(--text-sm) var(--font-ui);
+  cursor: pointer;
+}
+
+.pkg-upload-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.pkg-upload-actions progress {
+  inline-size: min(180px, 100%);
+  block-size: 6px;
+  accent-color: var(--accent);
+}
+
+.pkg-library-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-block-end: 14px;
+}
+
+.pkg-library-toolbar input {
+  flex: 1 1 240px;
+}
+
+.pkg-items,
+.pkg-members {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 10px;
+}
+
+.pkg-items:empty {
+  display: none;
+}
+
+.pkg-item {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-inline-size: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.pkg-item:hover {
+  border-color: var(--line-strong);
+}
+
+.pkg-item.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.pkg-item-top,
+.pkg-member-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pkg-select {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: 600 var(--text-sm)/1.55 var(--font-ui);
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.pkg-select:hover {
+  color: var(--accent-hover);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.pkg-item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+}
+
+.pkg-status {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.pkg-status.is-ready {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.pkg-status.is-failed {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.pkg-item-desc {
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.pkg-item-extra,
+.pkg-item-error {
+  font-size: var(--text-xs);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.pkg-item-extra {
+  color: var(--muted);
+}
+
+.pkg-item > .btn {
+  justify-self: start;
+}
+
+.pkg-retry {
+  margin-inline-start: 8px;
+}
+
+.pkg-icon-link {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 26px;
+  block-size: 26px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.pkg-icon-link:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.pkg-delete {
+  color: var(--danger);
+}
+
+.pkg-delete:hover:not(:disabled) {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.pkg-delete:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+.pkg-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 12px;
+  margin-block-start: 14px;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.pkg-members {
+  max-block-size: 300px;
+  margin-block-start: 12px;
+  overflow: auto;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.pkg-member {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-inline-size: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel2);
+  font-size: var(--text-xs);
+}
+
+.pkg-member strong {
+  min-inline-size: 0;
+  color: var(--text);
+  font: 500 var(--text-xs)/1.6 var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.pkg-analyze {
+  display: grid;
+  gap: 14px;
+  min-inline-size: 0;
+  margin-block-start: 18px;
+  padding-block-start: 18px;
+  border-block-start: 1px solid var(--line);
+}
+
+.pkg-analyze .pkg-status-line {
+  margin-block-start: 0;
+}
+
+.pkg-analyze .analysis-submit .pkg-sub {
+  flex: 1 1 260px;
+}
+
+@media (max-width: 700px) {
+  .pkg-upload-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pkg-pagination {
+    justify-content: center;
+  }
+}

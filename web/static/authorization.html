@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<script src="/auth-boot.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PUC AI Bot · 授权管理</title>
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="icon" type="image/png" href="/favicon.png" />
+<link rel="stylesheet" href="/css/app.css" />
+<link rel="stylesheet" href="/css/shell.css" />
+<link rel="stylesheet" href="/css/authorization.css?v=8" />
+<script src="/authorization.js?v=10" defer></script>
+</head>
+<body class="app-shell" data-nav="authorization">
+<script src="/js/shell.js"></script>
+<main class="ui-page">
+  <header class="ui-page-heading">
+    <h1 class="ui-title">授权管理</h1>
+  </header>
+  <div id="authorizationContent">
+    <div class="ui-tabs authorization-tabs" role="tablist" aria-label="授权管理">
+      <button class="ui-tab on" id="authorizationAssignTab" type="button" role="tab" aria-selected="true" aria-controls="authorizationAssign">权限分配</button>
+      <button class="ui-tab" id="authorizationHistoryTab" type="button" role="tab" aria-selected="false" aria-controls="authorizationHistory" tabindex="-1">变更记录</button>
+    </div>
+    <div class="authorization-grid" id="authorizationAssign" role="tabpanel" aria-labelledby="authorizationAssignTab">
+      <section class="ui-panel" aria-labelledby="authorizationUsersTitle">
+        <header class="ui-card-head"><h2 id="authorizationUsersTitle">账号</h2></header>
+        <div class="ui-card-body authorization-users">
+          <form class="authorization-search" id="authorizationSearch" role="search" aria-label="查找账号">
+            <input class="ui-field" type="search" id="authorizationUserSearch" placeholder="输入姓名或部分工号" aria-label="按姓名或工号搜索账号" autocomplete="off" maxlength="200" disabled />
+            <button class="ui-btn" id="authorizationLookup" type="submit" aria-controls="authorizationUserList" disabled>搜索</button>
+          </form>
+          <div class="authorization-load">
+            <p id="authorizationLoadStatus" role="status">正在加载账号与权限…</p>
+            <button class="ui-btn" id="authorizationRetry" type="button" hidden>重新加载</button>
+          </div>
+          <p class="authorization-lookup-feedback" id="authorizationLookupFeedback" role="status"></p>
+          <ul class="authorization-user-list" id="authorizationUserList" aria-label="可选择的账号" aria-busy="true"></ul>
+          <p class="ui-empty" id="authorizationNoUsers" hidden>没有匹配的账号</p>
+          <nav class="authorization-pager" id="authorizationPager" aria-label="账号分页" hidden>
+            <p class="muted" id="authorizationPageRange" role="status"></p>
+            <div class="authorization-page-buttons">
+              <button class="ui-btn" id="authorizationPrevious" type="button" aria-controls="authorizationUserList" disabled>上一页</button>
+              <button class="ui-btn" id="authorizationNext" type="button" aria-controls="authorizationUserList" disabled>下一页</button>
+            </div>
+          </nav>
+        </div>
+      </section>
+
+      <section class="ui-panel" aria-labelledby="authorizationPermissionsTitle">
+        <header class="ui-card-head authorization-editor-head">
+          <h2 id="authorizationPermissionsTitle">功能权限</h2>
+          <span class="muted" id="authorizationTarget"></span>
+        </header>
+        <form class="ui-card-body" id="authorizationForm">
+          <p class="authorization-load" id="authorizationEditorLoad">等待权限数据…</p>
+          <p class="ui-empty authorization-editor-empty" id="authorizationNoTarget" hidden>查找并选择一个普通用户，即可勾选要授予的权限。</p>
+          <p class="ui-callout ui-callout-info authorization-notice" id="authorizationAdminTarget" hidden>该账号已拥有管理员权限。请选择普通用户进行分配。</p>
+          <p class="ui-callout ui-callout-info authorization-notice" id="authorizationDirectoryTarget" hidden></p>
+          <p class="ui-callout ui-callout-info authorization-notice" id="authorizationRevokeOnly" hidden>该账号的当前身份尚未确认。已保存的权限仍可撤回。</p>
+          <div id="authorizationGroups"></div>
+          <div class="authorization-actions" id="authorizationActions" hidden>
+            <button class="ui-btn" type="button" id="authorizationReset" disabled>撤销未保存修改</button>
+            <button class="ui-btn ui-btn-primary" type="submit" id="authorizationSave" disabled>保存权限</button>
+          </div>
+          <p class="authorization-feedback" id="authorizationFeedback" role="status"></p>
+        </form>
+      </section>
+    </div>
+
+    <section class="ui-panel authorization-history" id="authorizationHistory" role="tabpanel" aria-labelledby="authorizationHistoryTab" tabindex="0" hidden>
+      <div class="ui-card-body authorization-load">
+        <p id="authorizationHistoryLoad" role="status">正在加载变更记录…</p>
+        <button class="ui-btn" id="authorizationHistoryRetry" type="button" hidden>重新加载</button>
+      </div>
+      <ol class="authorization-audit" id="authorizationAudit"></ol>
+      <p class="ui-empty" id="authorizationNoAudit" hidden>暂无权限变更记录</p>
+    </section>
+  </div>
+</main>
+</body>
+</html>

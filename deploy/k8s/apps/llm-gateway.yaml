@@ -1,0 +1,80 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: llm-gateway
+  namespace: pucaibot
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: llm-gateway
+  template:
+    metadata:
+      labels:
+        app: llm-gateway
+    spec:
+      containers:
+        - name: llm-gateway
+          image: pucaibot/llm-gateway:0.1.0
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-m", "pucaibot.services.llm_gateway.main"]
+          envFrom:
+            - configMapRef:
+                name: pucaibot-common
+          env:
+            - name: LEGACY_AIBOT_CONFIG
+              value: /etc/legacy-aibot/config.toml
+            - name: REDIS_MODE
+              valueFrom:
+                configMapKeyRef:
+                  name: pucaibot-common
+                  key: REDIS_MODE
+            - name: REDIS_ADDRS
+              valueFrom:
+                configMapKeyRef:
+                  name: pucaibot-common
+                  key: REDIS_ADDRS
+            - name: REDIS_PASSWORD
+              valueFrom:
+                configMapKeyRef:
+                  name: pucaibot-common
+                  key: REDIS_PASSWORD
+          volumeMounts:
+            - name: legacy-aibot-config
+              mountPath: /etc/legacy-aibot
+              readOnly: true
+          ports:
+            - name: grpc
+              containerPort: 50051
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 19090
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+      volumes:
+        - name: legacy-aibot-config
+          hostPath:
+            path: /opt/pucaibot/config
+            type: Directory
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: llm-gateway
+  namespace: pucaibot
+spec:
+  selector:
+    app: llm-gateway
+  ports:
+    - name: grpc
+      port: 50051
+      targetPort: 50051

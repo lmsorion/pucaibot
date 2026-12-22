@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<script src="/auth-boot.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PUC AI Bot · 微服务版设置</title>
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="icon" type="image/png" href="/favicon.png" />
+<link rel="stylesheet" href="/css/app.css" />
+<link rel="stylesheet" href="/css/shell.css" />
+<link rel="stylesheet" href="/css/admin.css" />
+<link rel="stylesheet" href="/css/settings.css" />
+</head>
+<body class="app-shell admin-page settings-page" data-nav="settings">
+<script src="/js/shell.js"></script>
+<main class="ui-page">
+  <header class="ui-page-heading">
+    <div>
+      <h1 class="ui-title">设置</h1>
+      <p class="ui-description">查看和管理 Linux 微服务配置。状态只表示配置是否完整，实际连通性请用各卡片里的「测试连接」；修改后需点击底部的「保存配置」。</p>
+    </div>
+  </header>
+
+  <div class="site-identity" id="siteIdentity">
+    <div class="site-identity-line"><strong>PUC AI Bot · 微服务版</strong><span class="site-address" id="siteHost">当前地址</span></div>
+    <p>本站配置与旧版站点独立保存。更新 Token 时请在当前地址操作；MCP 弹窗中点击“保存并连接”即可生效。</p>
+  </div>
+
+  <div class="ui-callout ui-callout-info" id="managedFieldsHint" hidden></div>
+
+  <div class="settings-layout">
+    <nav class="settings-toc" aria-label="配置分区">
+      <a href="#secUser">当前登录用户</a>
+      <a href="#secJenkins">Jenkins 工号直登</a>
+      <a href="#secLlm">大模型</a>
+      <a href="#secPg">PostgreSQL</a>
+      <a href="#secRedis">Redis</a>
+      <a href="#secRag">知识库</a>
+      <a href="#secFtp">共享 FTP</a>
+      <a href="#mcpSec">Tools &amp; MCP</a>
+    </nav>
+
+    <div class="settings-sections">
+      <section class="sec ui-panel" id="secUser">
+        <div class="h"><span class="nm">当前登录用户</span><span class="badge req">必填</span><span class="status" id="stAgent"><span class="dot ok"></span><span id="stAgentTxt">—</span></span></div>
+        <div class="b">
+          <div class="f"><label for="agentUsername">用户名</label><input id="agentUsername" readonly/></div>
+          <div class="f"><label for="agentDisplay">显示名</label><input id="agentDisplay" readonly/></div>
+          <div class="f"><label for="agentPassword">密码</label><input id="agentPassword" type="password" value="********" readonly/></div>
+        </div>
+        <div class="hint">配置 PostgreSQL 后启用登录门禁；超管可管理知识库标签与设置。</div>
+      </section>
+
+      <section class="sec ui-panel" id="secJenkins">
+        <div class="h"><span class="nm">Jenkins 工号直登（免注册）</span><span class="badge opt">可选</span><span class="status" id="stJenkins"><span class="dot off"></span><span id="stJenkinsTxt">—</span></span></div>
+        <div class="b">
+          <div class="f"><label for="jenkinsEnabled">启用</label><select id="jenkinsEnabled"><option value="no">否</option><option value="yes">是</option></select></div>
+          <div class="f"><label for="jenkinsUrl">Jenkins URL</label><input id="jenkinsUrl" placeholder="http://192.168.59.247:8080"/></div>
+          <div class="f"><label for="jenkinsFolder">校验 Folder</label><input id="jenkinsFolder" placeholder="PUC_MICRO"/></div>
+          <div class="f"><label for="jenkinsTimeout">超时（秒）</label><input id="jenkinsTimeout" placeholder="20"/></div>
+          <div class="f wide"><label for="jenkinsAdmins">超管工号</label><input id="jenkinsAdmins" placeholder="多个用英文逗号分隔，可留空"/></div>
+        </div>
+        <div class="hint">启用后，用户在登录页填 Jenkins 工号与密码即可登录；校验方式是用该账号访问 <code>&lt;URL&gt;/job/&lt;Folder&gt;/api/json</code>，通过则自动创建同名本地账号。除 <code>orion</code> 本地超管口令外，不再接受其它本地账号登录。</div>
+        <div class="hint">「测试连接」只检查 Jenkins 地址是否响应；工号与密码权限需在登录时验证。</div>
+        <div class="row-act"><button type="button" class="btn btn-test" data-test="jenkins" disabled>测试连接</button><span class="test-msg" id="jenkinsTestMsg"></span></div>
+      </section>
+
+      <section class="sec ui-panel" id="secLlm">
+        <div class="h"><span class="nm">大模型（LLM）</span><span class="badge req">必填</span><span class="status" id="stLlm"><span class="dot warn"></span><span id="stLlmTxt">—</span></span></div>
+        <div class="b">
+          <div class="f wide"><label for="llmEndpoint">Endpoint（OpenAI 兼容）</label><input id="llmEndpoint" placeholder="https://dashscope.aliyuncs.com/compatible-mode/v1"/></div>
+          <div class="f"><label for="llmModel">Model</label><input id="llmModel" placeholder="qwen-plus"/></div>
+          <div class="f"><label for="llmTemp">Temperature</label><input id="llmTemp" placeholder="0.2"/></div>
+          <div class="f wide"><label for="llmApiKey">API Key</label><input id="llmApiKey" type="password"/></div>
+        </div>
+        <div class="row-act"><button type="button" class="btn btn-test" data-test="llm" disabled>测试连接</button><span class="test-msg" id="llmTestMsg"></span></div>
+      </section>
+
+      <section class="sec ui-panel" id="secPg">
+        <div class="h"><span class="nm">PostgreSQL（知识库及业务元数据）</span><span class="badge opt">可选</span><span class="status" id="stPg"><span class="dot off"></span><span id="stPgTxt">—</span></span></div>
+        <div class="b">
+          <div class="f"><label for="pgHost">Host</label><input id="pgHost" placeholder="留空则关闭"/></div>
+          <div class="f"><label for="pgPort">Port</label><input id="pgPort" placeholder="5432"/></div>
+          <div class="f"><label for="pgDb">Database</label><input id="pgDb" placeholder="aibot"/></div>
+          <div class="f"><label for="pgSchema">Schema</label><input id="pgSchema" placeholder="puc_aibot"/></div>
+          <div class="f"><label for="pgUser">User</label><input id="pgUser"/></div>
+          <div class="f"><label for="pgPass">Password</label><input id="pgPass" type="password" placeholder="留空表示不修改"/></div>
+        </div>
+        <div class="hint">未配置时：登录门禁与知识库关闭；仅用会话内内存。</div>
+        <div class="row-act"><button type="button" class="btn btn-test" data-test="postgres" disabled>测试连接</button><span class="test-msg" id="postgresTestMsg"></span></div>
+      </section>
+
+      <section class="sec ui-panel" id="secRedis">
+        <div class="h"><span class="nm">Redis（短期记忆）</span><span class="badge opt">可选</span><span class="status" id="stRedis"><span class="dot off"></span><span id="stRedisTxt">—</span></span></div>
+        <div class="b">
+          <div class="f"><label for="redisEnabled">启用</label><select id="redisEnabled"><option value="no">否</option><option value="yes">是</option></select></div>
+          <div class="f"><label for="redisAddr">地址</label><input id="redisAddr" placeholder="host:port"/></div>
+          <div class="f"><label for="redisPass">Password</label><input id="redisPass" type="password" placeholder="留空表示不修改"/></div>
+          <div class="f"><label for="redisDb">DB</label><input id="redisDb" placeholder="0"/></div>
+        </div>
+        <div class="hint">未启用时：短期记忆用进程内存。</div>
+        <div class="row-act"><button type="button" class="btn btn-test" data-test="redis" disabled>测试连接</button><span class="test-msg" id="redisTestMsg"></span></div>
+      </section>
+
+      <section class="sec ui-panel" id="secRag">
+        <div class="h"><span class="nm">知识库（PostgreSQL FTS / Milvus）</span><span class="badge opt">可选</span><span class="status" id="stRag"><span class="dot off"></span><span id="stRagTxt">—</span></span></div>
+        <div class="b">
+          <div class="f"><label for="ragEnabled">启用</label><select id="ragEnabled"><option value="no">否</option><option value="yes">是</option></select></div>
+          <div class="f"><label for="ragBackend">后端</label><select id="ragBackend"><option value="postgres">postgres（PG FTS）</option><option value="milvus">milvus（向量检索）</option></select></div>
+          <div class="f"><label for="ragDataDir">数据目录</label><input id="ragDataDir" placeholder="data/knowledge"/></div>
+          <div class="f"><label for="ragTopK">Top K</label><input id="ragTopK" placeholder="4"/></div>
+          <div class="f"><label for="ragFtpPrefix">文档 FTP 前缀</label><input id="ragFtpPrefix" placeholder="knowledge"/></div>
+          <div class="f"><label for="ragToolsFtpPrefix">工具 FTP 前缀</label><input id="ragToolsFtpPrefix" placeholder="tools"/></div>
+          <div class="f rag-milvus"><label for="ragMilvusUri">Milvus URI</label><input id="ragMilvusUri" placeholder="https://your-milvus-endpoint"/></div>
+          <div class="f rag-milvus"><label for="ragMilvusCollection">Milvus 集合</label><input id="ragMilvusCollection" placeholder="aibot_chunks"/></div>
+          <div class="f rag-milvus"><label for="ragMilvusToken">Milvus Token</label><input id="ragMilvusToken" type="password" placeholder="留空表示不修改；优先于原有用户名/密码"/></div>
+          <div class="f rag-milvus"><label for="ragMilvusDatabase">Milvus Database</label><input id="ragMilvusDatabase" placeholder="default"/></div>
+          <div class="f"><label for="ragEmbedEndpoint">Embedding Endpoint</label><input id="ragEmbedEndpoint" placeholder="https://dashscope.aliyuncs.com/compatible-mode/v1"/></div>
+          <div class="f"><label for="ragEmbedKey">Embedding API Key</label><input id="ragEmbedKey" type="password" placeholder="留空表示不修改"/></div>
+          <div class="f"><label for="ragModel">Embedding Model</label><input id="ragModel" placeholder="text-embedding-v4"/></div>
+          <div class="f"><label for="ragDim">向量维度</label><input id="ragDim" placeholder="1024"/></div>
+        </div>
+        <div class="hint" id="ragHint">postgres：共享 PostgreSQL FTS（须配置 [storage.postgres]）；milvus：需 Embedding + Milvus。若开启下方「共享 FTP」，手册原文与截图上传到 FTP。上传见 <a href="knowledge.html">知识库页</a>。</div>
+        <div class="row-act"><button type="button" class="btn btn-test" data-test="knowledge" disabled>测试连接</button><span class="test-msg" id="knowledgeTestMsg"></span></div>
+      </section>
+
+      <section class="sec ui-panel" id="secFtp">
+        <div class="h"><span class="nm">共享 FTP（知识原件 / 截图）</span><span class="badge opt">可选</span><span class="status" id="stFtp"><span class="dot off"></span><span id="stFtpTxt">—</span></span></div>
+        <div class="b">
+          <div class="f"><label for="ftpEnabled">启用</label><select id="ftpEnabled"><option value="no">否</option><option value="yes">是</option></select></div>
+          <div class="f"><label for="ftpPassive">被动模式</label><select id="ftpPassive"><option value="yes">是</option><option value="no">否</option></select></div>
+          <div class="f"><label for="ftpHost">Host</label><input id="ftpHost" placeholder="如 10.168.9.26"/></div>
+          <div class="f"><label for="ftpPort">Port</label><input id="ftpPort" placeholder="21（FTP）"/></div>
+          <div class="f"><label for="ftpUser">User</label><input id="ftpUser"/></div>
+          <div class="f"><label for="ftpPass">Password</label><input id="ftpPass" type="password" placeholder="留空表示不修改"/></div>
+          <div class="f"><label for="ftpBasePath">Base Path</label><input id="ftpBasePath" placeholder="/puc-aibot"/></div>
+          <div class="f"><label for="ftpCacheDir">本机缓存目录</label><input id="ftpCacheDir" placeholder="data/ftp_cache"/></div>
+        </div>
+        <div class="hint">此处配置 FTP 连接与被动模式。目录及缓存字段为旧版选项，当前微服务未使用，已设为只读。保存后后续请求读取新连接参数；测试不会上传或删除文件。</div>
+        <div class="row-act"><button type="button" class="btn btn-test" data-test="ftp" disabled>测试连接</button><span class="test-msg" id="ftpTestMsg"></span></div>
+      </section>
+
+      <section class="sec ui-panel" id="mcpSec">
+        <div class="h"><span class="nm">Tools &amp; MCP（外部工具接入）</span><span class="badge opt">可选</span><span class="status" id="stMcp"><span class="dot off"></span><span id="stMcpTxt">状态待获取</span></span></div>
+        <div class="mcp-master"><div><div class="t">启用 MCP Servers</div><div class="d">关闭后断开 MCP 连接，保留已保存配置；修改后点击底部的「保存配置」。</div></div><label class="sw"><input type="checkbox" id="mcpMaster" aria-label="启用 MCP Servers" disabled/><i></i></label></div>
+        <div class="mcp-master mcp-lab-row"><div class="f"><label for="mcpDefaultTarget">默认 Lab（target_host）</label><div class="help">工具需要 target_host 且未传参时，自动使用该机器；列表来自 PUC 版本巡检。</div><select id="mcpDefaultTarget" disabled><option value="">（未选择）</option></select></div><button type="button" class="btn" id="mcpLabRefresh" disabled>刷新列表</button></div>
+        <div class="mcp-toolbar"><span class="ttl">已配置的 MCP Servers</span><button type="button" class="btn ghost" id="mcpRefreshBtn" disabled>刷新状态</button><button type="button" class="btn ghost" id="mcpReconnectAll" disabled>重新连接全部</button><button type="button" class="btn" id="mcpImportBtn" disabled>导入 Cursor JSON</button><button type="button" class="btn primary" id="mcpAddBtn" disabled>添加 MCP Server</button></div>
+        <div class="mcp-action-message" id="mcpActionMsg" role="status" aria-live="polite" hidden></div>
+        <div class="err-banner" id="mcpErrBanner" role="alert"></div>
+        <div class="mcp-list" id="mcpList"></div>
+        <div class="mcp-empty" id="mcpEmpty" style="display:none"><div class="e-t">尚未添加 MCP Server</div><div class="e-d">支持 HTTP、SSE 及在 Linux 容器中运行的 stdio 命令。</div><div class="e-acts"><button type="button" class="btn primary" id="mcpEmptyAddBtn" disabled>添加 MCP Server</button><button type="button" class="btn" id="mcpEmptyImportBtn" disabled>导入 Cursor JSON</button></div></div>
+        <div class="hint" id="mcpRuntimeHint">状态来自实际 MCP 服务；新增和编辑后保存配置会自动重连。</div>
+      </section>
+    </div>
+  </div>
+
+  <div class="save-bar">
+    <div class="save-bar-text">
+      <div class="save-bar-status" id="banner" role="status">正在读取配置…</div>
+      <div class="save-bar-path" id="configPathHint"></div>
+    </div>
+    <button type="button" class="btn primary" id="saveBtn" disabled>保存配置</button>
+  </div>
+</main>
+<div class="modal-mask" id="mcpModal" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mcpModalTitle">
+    <div class="mh"><h2 id="mcpModalTitle">添加 MCP Server</h2><button type="button" class="btn ghost icon" id="mcpModalClose" aria-label="关闭 MCP 编辑">×</button></div>
+    <div class="modal-scroll" id="mcpModalBody">
+      <div class="modal-mode"><div class="seg"><button type="button" class="on" id="mcpModeForm">表单</button><button type="button" id="mcpModeJson">JSON / Cursor 导入</button></div></div>
+      <div class="mb" id="mcpFormPane">
+        <div class="f"><label for="mcpFName">Name</label><input id="mcpFName" autocomplete="off" placeholder="remote-shell"/><div class="help">已有名称不可修改，需改名请新增 Server。</div></div>
+        <div class="f"><label for="mcpFTransport">Transport</label><select id="mcpFTransport"><option value="http">HTTP（Streamable HTTP）</option><option value="sse">SSE</option><option value="stdio">stdio</option></select></div>
+        <div class="f mcp-url"><label for="mcpFUrl">URL</label><input id="mcpFUrl" autocomplete="off" placeholder="http://host:8788/mcp"/></div>
+        <div class="f mcp-url"><label>HTTP Headers</label><div class="kv" id="mcpHeaderRows"></div><button type="button" class="btn ghost kv-add" id="mcpHeaderAdd">+ 添加 Header</button><div class="help">名称填写 Authorization，可直接粘贴 pucut_ 开头的用户 Token，保存时自动补全 Bearer 前缀。点击“显示”可查看服务器已保存的完整值；“隐藏”恢复掩码。原样保留或留空不修改，删除行会移除此 Header。</div></div>
+        <div class="f mcp-stdio"><label for="mcpFCommand">Command</label><input id="mcpFCommand" placeholder="python / npx / 容器内绝对路径"/><div class="help">命令和依赖必须存在于 Linux MCP 服务容器中；不会使用浏览器所在电脑的 PATH。</div></div>
+        <div class="f mcp-stdio"><label for="mcpFArgs">Args（JSON 字符串数组）</label><textarea id="mcpFArgs" rows="3" spellcheck="false" placeholder='["-m", "my_mcp_server"]'></textarea></div>
+        <div class="f mcp-stdio"><label>环境变量 env</label><div class="kv" id="mcpEnvRows"></div><button type="button" class="btn ghost kv-add" id="mcpEnvAdd">+ 添加环境变量</button><div class="help">点击“显示”可核对已保存值。留空保留，删除行会移除变量。</div></div>
+        <div class="f"><div class="toggle-field"><label for="mcpFEnabled">启用此 Server</label><label class="sw"><input type="checkbox" id="mcpFEnabled" checked/><i></i></label></div></div>
+      </div>
+      <div class="mb" id="mcpJsonPane" style="display:none"><div class="f"><label for="mcpFJson">Server JSON / Cursor mcp.json</label><textarea id="mcpFJson" rows="15" spellcheck="false" autocomplete="off"></textarea><div class="help">支持 mcpServers 对象、servers 数组或单个 Server。同名 Server 会合并到当前草稿；未提供的字段及已有密钥会保留。</div></div></div>
+      <div class="hint">点击“保存并连接”会立即保存 MCP 配置并更新连接，不会提交其它配置卡中的未保存修改。</div>
+    </div>
+    <div class="modal-footer">
+      <div class="modal-save-status" role="status" aria-live="polite"><div id="mcpModalSaveStatus">保存状态：尚未提交</div><div class="connection" id="mcpModalConnectionStatus">连接状态：尚未读取</div></div>
+      <div class="test-msg err" id="mcpModalError" role="alert" style="display:none"></div>
+      <div class="mf"><button type="button" class="btn" id="mcpModalCancel">取消</button><button type="button" class="btn primary" id="mcpModalSave">保存并连接</button></div>
+    </div>
+  </div>
+</div>
+<script src="/version.js"></script>
+<script src="/settings.js?v=mcp-reveal-20261103e"></script>
+</body>
+</html>

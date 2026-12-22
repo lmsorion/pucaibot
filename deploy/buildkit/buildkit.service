@@ -1,0 +1,13 @@
+[Unit]
+Description=BuildKit for containerd k8s.io
+After=containerd.service
+Requires=containerd.service
+
+[Service]
+ExecStartPre=/usr/bin/mkdir -p /run/buildkit-k8s.io
+ExecStart=/usr/local/bin/buildkitd --config /etc/buildkit/buildkitd.toml --addr unix:///run/buildkit-k8s.io/buildkitd.sock
+Restart=always
+LimitNOFILE=1048576
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,83 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rag-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: rag-server
+  template:
+    metadata:
+      labels:
+        app: rag-server
+    spec:
+      containers:
+        - name: rag-server
+          image: pucaibot/rag-server:0.1.0
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-m", "pucaibot.services.rag.main"]
+          envFrom:
+            - configMapRef:
+                name: pucaibot-common
+          env:
+            - name: REDIS_MODE
+              valueFrom:
+                configMapKeyRef:
+                  name: pucaibot-common
+                  key: REDIS_MODE
+            - name: REDIS_ADDRS
+              valueFrom:
+                configMapKeyRef:
+                  name: pucaibot-common
+                  key: REDIS_ADDRS
+            - name: REDIS_PASSWORD
+              valueFrom:
+                configMapKeyRef:
+                  name: pucaibot-common
+                  key: REDIS_PASSWORD
+            - name: LEGACY_AIBOT_CONFIG
+              value: /etc/legacy-aibot/config.toml
+          volumeMounts:
+            - name: legacy-aibot-config
+              mountPath: /etc/legacy-aibot
+              readOnly: true
+          ports:
+            - name: grpc
+              containerPort: 50051
+            - name: http
+              containerPort: 8083
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 19090
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+      volumes:
+        - name: legacy-aibot-config
+          hostPath:
+            path: /opt/pucaibot/config
+            type: Directory
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rag-server
+spec:
+  selector:
+    app: rag-server
+  ports:
+    - name: grpc
+      port: 50051
+      targetPort: 50051
+    - name: http
+      port: 8083
+      targetPort: 8083

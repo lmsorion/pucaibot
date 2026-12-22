@@ -1,0 +1,230 @@
+/* author:AI_orion 小记页专用：个人小记（左写右列）与 Bot 小记（文档列表 + 编辑预览） */
+.notes-page {
+  --content-max: 1280px;
+}
+
+.notes-page .tabs {
+  margin-block-end: 16px;
+}
+
+.panel {
+  display: none;
+}
+
+.panel.active {
+  display: block;
+}
+
+.notes-layout,
+.bot-layout {
+  display: grid;
+  align-items: start;
+  gap: 16px;
+}
+
+.notes-layout {
+  grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
+}
+
+.bot-layout {
+  grid-template-columns: minmax(200px, 260px) minmax(0, 1fr);
+}
+
+.notes-page :is(.notes-layout, .bot-layout) > .sec {
+  margin: 0;
+}
+
+/* author:AI_orion 宽屏下写作区跟随滚动停在顶部 */
+.notes-compose {
+  position: sticky;
+  inset-block-start: 16px;
+}
+
+.notes-compose .b,
+.bot-layout .b:not(.bot-list) {
+  display: grid;
+  gap: 10px;
+}
+
+.notes-compose-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.notes-compose-actions .msg {
+  flex: 1 1 120px;
+  margin: 0;
+}
+
+/* author:AI_orion 个人小记正文默认较高，可拖右下角调节 */
+#pContent,
+.item .edit-box textarea.edit-content {
+  block-size: 260px;
+  min-block-size: 160px;
+}
+
+.resize-hint {
+  color: var(--faint);
+  font-size: 11px;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-end: 12px;
+}
+
+.filters :is(input, select) {
+  flex: 1 1 130px;
+}
+
+.item .title {
+  margin-block-end: 6px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.notes-page .item.editing .title {
+  display: none;
+}
+
+.chk {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.bot-list {
+  max-block-size: 70vh;
+  overflow: auto;
+}
+
+.bot-row {
+  margin-block-end: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: border-color .12s, background-color .12s;
+}
+
+.bot-row:last-child {
+  margin-block-end: 0;
+}
+
+.bot-row:hover {
+  border-color: var(--line-strong);
+  background: var(--panel2);
+}
+
+.bot-row.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.bot-row .t {
+  margin-block-end: 2px;
+  font-weight: 600;
+}
+
+.bot-row .m {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.editor-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.editor-grid textarea,
+.editor-grid .preview {
+  min-block-size: 320px;
+}
+
+.editor-grid textarea {
+  font-family: var(--font-mono);
+}
+
+.editor-grid .preview {
+  max-block-size: 70vh;
+  padding: 12px 14px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel2);
+}
+
+.chapters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chapters:empty {
+  display: none;
+}
+
+.notes-page .chip {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.notes-page .empty {
+  padding-block: 8px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.notes-page .modal {
+  inline-size: min(100%, 480px);
+}
+
+.modal .field {
+  display: grid;
+  gap: 5px;
+  margin-block-end: 12px;
+}
+
+.modal .field label {
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.modal .field textarea {
+  min-block-size: 96px;
+}
+
+@media (max-width: 1100px) {
+  .notes-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .notes-compose {
+    position: static;
+  }
+
+  #pContent {
+    block-size: 160px;
+  }
+}
+
+@media (max-width: 880px) {
+  .bot-layout,
+  .editor-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bot-list {
+    max-block-size: 32vh;
+  }
+}

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<script src="/auth-boot.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PUC AI Bot - 工具上传</title>
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="icon" type="image/png" href="/favicon.png" />
+<link rel="stylesheet" href="/css/app.css" />
+<link rel="stylesheet" href="/css/shell.css" />
+<link rel="stylesheet" href="/css/admin.css" />
+<link rel="stylesheet" href="/css/library.css" />
+<link rel="stylesheet" href="/css/tools.css" />
+</head>
+<body class="app-shell admin-page tools-page library-page" data-nav="tools">
+<script src="/js/shell.js"></script>
+<main class="ui-page">
+  <header class="ui-page-heading">
+    <div>
+      <h1 class="ui-title">工具上传</h1>
+      <p class="ui-description">上传单个工具文件并填写用途和常用称呼，入库后知识问答能检索到它并给出下载链接。文件与手册存放在同一个知识库 FTP。</p>
+    </div>
+  </header>
+
+  <div class="storage-hint" id="storageHint" role="status">存储状态加载中…</div>
+
+  <div class="sec ui-panel">
+    <div class="h">上传工具包</div>
+    <div class="b">
+      <div class="step">
+        <div class="step-h"><span class="step-n">1</span>选择文件<span class="hint">支持任意单个文件，不限 .zip</span></div>
+        <div class="drop" id="dropZone"><span id="dropLabel">拖拽文件到此处，或点击选择</span><input type="file" id="fileInput" style="display:none"/></div>
+      </div>
+      <div class="step">
+        <div class="step-h"><span class="step-n">2</span>文件描述 *<span class="hint">说明文件用途；最多 300 字</span></div>
+        <textarea class="ui-field" id="purposePrompt" maxlength="300" placeholder="例如：用于抓取和分析网络报文的桌面工具包"></textarea>
+        <div class="char-count" id="purposeCharCount">0 / 300</div>
+      </div>
+      <div class="step">
+        <div class="step-h"><span class="step-n">3</span>常用称呼 *<span class="hint">逗号分隔，至少一个；便于对话命中</span></div>
+        <input class="ui-field" type="text" id="aliasesInput" placeholder="例如：抓包工具、Wireshark 包、协议分析" />
+      </div>
+      <div class="step">
+        <div class="step-h"><span class="step-n">4</span>确认入库<span class="hint">覆盖时替换同名工具包</span></div>
+        <div class="library-actions">
+          <label class="muted" for="dupMode">同名文件</label>
+          <select id="dupMode">
+            <option value="replace" selected>覆盖更新（推荐）</option>
+            <option value="reject">禁止重复</option>
+            <option value="keep">允许并存</option>
+          </select>
+          <button class="btn primary" type="button" id="uploadBtn">确认上传</button>
+        </div>
+        <div class="msg" id="uploadMsg"></div>
+        <div class="upload-ok" id="uploadOkBanner" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec ui-panel">
+    <div class="h">已入库工具包</div>
+    <div class="b">
+      <div class="doc-filters">
+        <input type="text" id="filterFilename" placeholder="文件名模糊查询" />
+        <button class="btn primary" type="button" id="filterBtn">查询</button>
+        <button class="btn" type="button" id="filterResetBtn">重置</button>
+        <button class="btn" type="button" id="refreshDocsBtn">刷新</button>
+      </div>
+      <div class="refresh-note" id="refreshNote"></div>
+      <div class="list-box">
+        <div class="list-wait" id="docListWait"><span class="spin"></span>正在刷新列表</div>
+        <div class="ui-table-scroll" tabindex="0" role="region" aria-label="已入库工具包">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th style="width:28%">文件名</th>
+                <th style="width:28%">用途 / 称呼</th>
+                <th style="width:16%">状态</th>
+                <th style="width:14%">上传时间</th>
+                <th style="width:14%">操作</th>
+              </tr>
+            </thead>
+            <tbody id="docRows"><tr><td colspan="5" class="muted">加载中…</td></tr></tbody>
+          </table>
+        </div>
+        <div id="docPager"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="mask" id="purposeViewMask" onclick="if(event.target===this)closePurposeView()">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="purposeViewTitle">
+    <h3 id="purposeViewTitle">编辑用途与称呼</h3>
+    <div class="muted" id="purposeViewFilename" style="margin-bottom:10px"></div>
+    <input type="hidden" id="purposeViewDocId" value="" />
+    <div class="ui-form-item">
+      <label class="ui-label" for="purposeViewBody">用途提示词</label>
+      <textarea class="ui-field" id="purposeViewBody" maxlength="300" placeholder="工具做什么"></textarea>
+    </div>
+    <div class="char-count" id="purposeViewCharCount">0 / 300</div>
+    <div class="ui-form-item">
+      <label class="ui-label" for="purposeViewAliases">常用称呼（逗号分隔）</label>
+      <input class="ui-field" type="text" id="purposeViewAliases" placeholder="例如：抓包工具、协议分析" />
+    </div>
+    <div class="purpose-msg" id="purposeViewMsg"></div>
+    <div class="actions">
+      <button class="btn" type="button" onclick="closePurposeView()">取消</button>
+      <button class="btn primary" type="button" id="purposeViewSaveBtn" onclick="savePurposeFromView()">保存</button>
+    </div>
+  </div>
+</div>
+<script src="pagination.js"></script>
+<script src="frs-file.js?v=toolpackage-v1"></script>
+<script src="tools.js?v=authorization-v1"></script>
+</body>
+</html>

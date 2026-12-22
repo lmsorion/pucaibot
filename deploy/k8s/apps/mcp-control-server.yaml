@@ -1,0 +1,80 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mcp-control-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mcp-control-server
+  template:
+    metadata:
+      labels:
+        app: mcp-control-server
+    spec:
+      containers:
+        - name: mcp-control-server
+          image: pucaibot/mcp-control-server:0.1.0
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-m", "pucaibot.services.mcp_server.main"]
+          envFrom:
+            - configMapRef:
+                name: pucaibot-common
+          env:
+            - name: LEGACY_AIBOT_CONFIG
+              value: /etc/legacy-aibot/config.toml
+            - name: MCP_CONTROL_DATA_DIR
+              value: /data
+            - name: PUCAIBOT_TOOL_BACKEND_URL
+              value: http://native-tools:8090
+            - name: PUCAIBOT_TOOL_BACKEND_SECRET
+              value: pucaibot-internal-mcp-tools-v1
+          volumeMounts:
+            - name: legacy-aibot-config
+              mountPath: /etc/legacy-aibot
+              readOnly: true
+            - name: mcp-control-data
+              mountPath: /data
+          ports:
+            - name: http
+              containerPort: 18080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 18080
+            periodSeconds: 5
+            timeoutSeconds: 2
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 18080
+            periodSeconds: 20
+            timeoutSeconds: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 96Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+      volumes:
+        - name: legacy-aibot-config
+          hostPath:
+            path: /opt/pucaibot/config
+            type: Directory
+        - name: mcp-control-data
+          hostPath:
+            path: /opt/pucaibot/mcp-control-data
+            type: DirectoryOrCreate
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mcp-control-server
+spec:
+  selector:
+    app: mcp-control-server
+  ports:
+    - name: http
+      port: 18080
+      targetPort: 18080

@@ -1,0 +1,11 @@
+syntax = "proto3";
+package pucaibot.agent.v1;
+import "common/v1/common.proto";
+service Agent {
+  rpc Run(Json) returns (stream AgentEvent);
+  rpc UploadAnalysisLog(stream Json) returns (Json);
+  rpc Resume(Json) returns (stream AgentEvent);
+  rpc ProbeModel(pucaibot.common.v1.Empty) returns (pucaibot.common.v1.ProbeResult);
+}
+message Json { string payload = 1; }
+message AgentEvent { string kind = 1; string json = 2; }

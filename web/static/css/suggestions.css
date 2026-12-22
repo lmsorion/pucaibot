@@ -1,0 +1,50 @@
+/* author:AI_orion 建议收集页专用 */
+.suggestions-page {
+  --content-max: 920px;
+}
+
+.suggestions-page textarea {
+  min-block-size: 120px;
+}
+
+.suggestions-page .item .edit-box textarea {
+  min-block-size: 96px;
+}
+
+.suggest-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-block-start: 12px;
+}
+
+.suggest-actions .msg {
+  flex: 1 1 120px;
+  margin: 0;
+}
+
+.suggestions-page .list-msg:not(:empty) {
+  margin-block: 0 12px;
+}
+
+.status-ctl {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.status-ctl select {
+  min-block-size: 28px;
+  padding-block: 2px;
+  font-size: var(--text-xs);
+}
+
+.hint-locked {
+  margin-block-start: 8px;
+  color: var(--faint);
+  font-size: var(--text-xs);
+}

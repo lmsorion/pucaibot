@@ -1,0 +1,86 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mcp-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mcp-server
+  template:
+    metadata:
+      labels:
+        app: mcp-server
+    spec:
+      containers:
+        - name: mcp-server
+          image: pucaibot/mcp-server:0.1.0
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-m", "pucaibot.services.mcp.main"]
+          envFrom:
+            - configMapRef:
+                name: pucaibot-common
+          env:
+            - name: LEGACY_AIBOT_CONFIG
+              value: /etc/legacy-aibot/config.toml
+            - name: NPM_CONFIG_CACHE
+              value: /var/cache/pucaibot/mcp/npm
+            - name: REDIS_MODE
+              valueFrom:
+                configMapKeyRef:
+                  name: pucaibot-common
+                  key: REDIS_MODE
+            - name: REDIS_ADDRS
+              valueFrom:
+                configMapKeyRef:
+                  name: pucaibot-common
+                  key: REDIS_ADDRS
+            - name: REDIS_PASSWORD
+              valueFrom:
+                configMapKeyRef:
+                  name: pucaibot-common
+                  key: REDIS_PASSWORD
+          volumeMounts:
+            - name: legacy-aibot-config
+              mountPath: /etc/legacy-aibot
+              readOnly: true
+            - name: mcp-cache
+              mountPath: /var/cache/pucaibot/mcp
+          ports:
+            - name: grpc
+              containerPort: 50051
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 19090
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: "1"
+              memory: 768Mi
+      volumes:
+        - name: legacy-aibot-config
+          hostPath:
+            path: /opt/pucaibot/config
+            type: Directory
+        - name: mcp-cache
+          hostPath:
+            path: /opt/pucaibot/mcp-cache
+            type: Directory
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mcp-server
+spec:
+  selector:
+    app: mcp-server
+  ports:
+    - name: grpc
+      port: 50051
+      targetPort: 50051

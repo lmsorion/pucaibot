@@ -1,0 +1,160 @@
+# author:AI_orion 单节点上用固定端口做 3 主 3 从。6379-6381 是主，6382-6384 是从。
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+spec:
+  clusterIP: None
+  selector:
+    app: redis
+  ports:
+    - name: client
+      port: 6379
+      targetPort: 6379
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: redis
+spec:
+  serviceName: redis
+  replicas: 6
+  podManagementPolicy: Parallel
+  selector:
+    matchLabels:
+      app: redis
+  template:
+    metadata:
+      labels:
+        app: redis
+    spec:
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      containers:
+        - name: redis
+          image: hbp/redis:6.2.20_V0.0.01.028
+          imagePullPolicy: IfNotPresent
+          command: ["bash", "-c"]
+          args:
+            - |
+              set -eu
+              ordinal="${POD_NAME##*-}"
+              port=$((6379 + ordinal))
+              bus=$((port + 10000))
+              mkdir -p "/data/${POD_NAME}"
+              exec /usr/local/bin/redis-server \
+                --bind 0.0.0.0 \
+                --port "${port}" \
+                --protected-mode no \
+                --requirepass "${REDIS_PASSWORD}" \
+                --masterauth "${REDIS_PASSWORD}" \
+                --cluster-enabled yes \
+                --cluster-config-file nodes.conf \
+                --cluster-node-timeout 5000 \
+                --cluster-announce-ip "${ANNOUNCE_IP}" \
+                --cluster-announce-port "${port}" \
+                --cluster-announce-bus-port "${bus}" \
+                --appendonly yes \
+                --dir "/data/${POD_NAME}" \
+                --maxmemory 256mb \
+                --maxmemory-policy allkeys-lru
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: ANNOUNCE_IP
+              valueFrom:
+                configMapKeyRef:
+                  name: pucaibot-common
+                  key: PUBLIC_HOST
+            - name: REDIS_PASSWORD
+              valueFrom:
+                configMapKeyRef:
+                  name: pucaibot-common
+                  key: REDIS_PASSWORD
+          readinessProbe:
+            exec:
+              command:
+                - bash
+                - -c
+                - port=$((6379 + ${POD_NAME##*-})); /usr/local/bin/redis-cli -p "$port" -a "$REDIS_PASSWORD" --no-auth-warning ping | grep -q PONG
+            initialDelaySeconds: 2
+            periodSeconds: 5
+            timeoutSeconds: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 384Mi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          hostPath:
+            path: /var/lib/pucaibot/redis
+            type: DirectoryOrCreate
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: redis-cluster-init
+spec:
+  backoffLimit: 10
+  ttlSecondsAfterFinished: 86400
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: init
+          image: hbp/redis:6.2.20_V0.0.01.028
+          imagePullPolicy: IfNotPresent
+          command: ["bash", "-c"]
+          args:
+            - |
+              set -eu
+              pw="$REDIS_PASSWORD"
+              host="$ANNOUNCE_IP"
+              addrs="$host:6379 $host:6380 $host:6381 $host:6382 $host:6383 $host:6384"
+              ok=0
+              for _ in $(seq 1 90); do
+                ok=0
+                for addr in $addrs; do
+                  port="${addr##*:}"
+                  if /usr/local/bin/redis-cli -h "$host" -p "$port" -a "$pw" --no-auth-warning ping | grep -q PONG; then
+                    ok=$((ok + 1))
+                  fi
+                done
+                echo "ready ${ok}/6"
+                if [ "$ok" = "6" ]; then
+                  break
+                fi
+                sleep 2
+              done
+              if [ "$ok" != "6" ]; then
+                echo "redis nodes are not ready"
+                exit 1
+              fi
+              state=$(/usr/local/bin/redis-cli -h "$host" -p 6379 -a "$pw" --no-auth-warning cluster info | awk -F: '/^cluster_state:/{gsub(/\r/,"",$2); print $2}')
+              if [ "$state" = "ok" ]; then
+                echo "cluster already ok"
+                /usr/local/bin/redis-cli -h "$host" -p 6379 -a "$pw" --no-auth-warning cluster nodes
+                exit 0
+              fi
+              /usr/local/bin/redis-cli --cluster create $addrs --cluster-replicas 1 -a "$pw" --cluster-yes
+              /usr/local/bin/redis-cli -h "$host" -p 6379 -a "$pw" --no-auth-warning cluster info
+              /usr/local/bin/redis-cli -h "$host" -p 6379 -a "$pw" --no-auth-warning cluster nodes
+          env:
+            - name: ANNOUNCE_IP
+              valueFrom:
+                configMapKeyRef:
+                  name: pucaibot-common
+                  key: PUBLIC_HOST
+            - name: REDIS_PASSWORD
+              valueFrom:
+                configMapKeyRef:
+                  name: pucaibot-common
+                  key: REDIS_PASSWORD

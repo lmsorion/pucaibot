@@ -1,0 +1,660 @@
+/*
+ * author:AI_orion
+ * 全站外壳：左侧固定导航 + 窄屏抽屉。结构由 /js/shell.js 生成，页面只需 <body class="app-shell" data-nav="...">。
+ * 页面内容通过 body 的左内边距让出导航宽度；整屏布局的页面高度用 calc(100dvh - var(--shell-top))。
+ */
+
+body.app-shell {
+  --nav-w: 232px;
+  --shell-top: 0px;
+  min-block-size: 100vh;
+  min-block-size: 100dvh;
+  padding-inline-start: var(--nav-w);
+}
+
+.shell-nav {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-start: 0;
+  z-index: var(--layer-nav);
+  display: flex;
+  flex-direction: column;
+  inline-size: var(--nav-w);
+  background-color: var(--nav-bg);
+  background-image: radial-gradient(220px 160px at 0% 0%, rgb(20 140 128 / 22%), transparent 70%);
+  box-shadow: inset -1px 0 0 var(--nav-line);
+  color: var(--nav-text);
+  font-size: 13.5px;
+  line-height: 1.4;
+  scrollbar-color: rgb(255 255 255 / 22%) transparent;
+}
+
+.shell-head {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  block-size: 52px;
+  padding: 0 8px 0 14px;
+}
+
+.shell-head::after {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: 12px;
+  block-size: 1px;
+  background: var(--nav-line);
+  content: "";
+}
+
+.shell-brand {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 10px;
+  min-inline-size: 0;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: .01em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.shell-brand:hover {
+  color: #fff;
+}
+
+.shell-brand img {
+  flex: none;
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: 6px;
+}
+
+.shell-brand span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shell-fold,
+.shell-act,
+.shell-twist,
+.shell-menu {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 30px;
+  block-size: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--nav-muted);
+  cursor: pointer;
+}
+
+/* author:AI_orion 页面脚本会把这两个入口的 display 写成 block，所以用内边距居中图标 */
+.shell-act {
+  padding: 6px;
+}
+
+.shell-fold:hover,
+.shell-act:hover,
+.shell-twist:hover {
+  background: var(--nav-hover);
+  color: #fff;
+}
+
+.shell-nav svg,
+.shell-strip svg {
+  display: block;
+  flex: none;
+  inline-size: 18px;
+  block-size: 18px;
+  pointer-events: none;
+}
+
+.shell-scroll {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  padding: 4px 10px 16px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+
+.shell-section {
+  margin: 18px 0 4px;
+  padding: 0 8px;
+  color: var(--nav-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .06em;
+}
+
+/* author:AI_orion 导航项外层只管显隐（页面脚本会改它的 display），排布放在内层 .shell-item-row */
+.shell-item {
+  position: relative;
+  display: block;
+  min-inline-size: 0;
+  margin-block: 2px;
+  border-radius: var(--radius-sm);
+  color: var(--nav-text);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.shell-item-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 32px;
+  padding: 0 8px;
+}
+
+.shell-item .lb {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shell-item:hover {
+  background: var(--nav-hover);
+  color: #fff;
+}
+
+.shell-item.on {
+  background: rgb(255 255 255 / 8%);
+  color: #fff;
+  font-weight: 500;
+  box-shadow: inset 2px 0 0 #3dbeb4;
+}
+
+.shell-nav :focus-visible {
+  outline: 2px solid var(--nav-active);
+  outline-offset: -2px;
+}
+
+/* author:AI_orion 带子菜单的分组（模拟工具）：.rail-group.open 展开，子项由 sim.js / sim-nav.js 填充 */
+.shell-group-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.shell-group-head .shell-item {
+  flex: 1 1 auto;
+}
+
+.shell-twist svg {
+  inline-size: 14px;
+  block-size: 14px;
+  transition: transform .15s;
+}
+
+.shell-group.open .shell-twist svg {
+  transform: rotate(90deg);
+}
+
+.shell-group:not(.open) > :is(.shell-kids, .sim-nav-search) {
+  display: none;
+}
+
+.shell-kids {
+  margin: 4px 0 6px 18px;
+  padding-inline-start: 8px;
+  border-inline-start: 1px solid var(--nav-line);
+}
+
+.shell-kids:empty {
+  display: none;
+}
+
+.shell-kids-wait {
+  display: block;
+  padding: 6px 8px;
+  color: var(--nav-muted);
+  cursor: default;
+}
+
+.shell-nav .sim-nav-search {
+  display: block;
+  inline-size: calc(100% - 18px);
+  min-block-size: 30px;
+  margin: 6px 0 4px 18px;
+  padding: 3px 10px;
+  border-color: var(--nav-line);
+  background: rgb(255 255 255 / 6%);
+  color: #fff;
+  font-size: var(--text-xs);
+}
+
+.shell-nav .sim-nav-search::placeholder {
+  color: var(--nav-muted);
+}
+
+.shell-nav .sim-nav-search:focus {
+  border-color: var(--nav-accent);
+  box-shadow: none;
+}
+
+.shell-kids .link {
+  display: block;
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding: 5px 8px;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--nav-text);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: start;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.shell-kids .link:hover {
+  background: var(--nav-hover);
+  color: #fff;
+}
+
+.shell-kids .link.on {
+  background: var(--nav-active-bg);
+  color: var(--nav-active);
+  font-weight: 600;
+}
+
+.shell-kids .link.hit {
+  color: var(--nav-active);
+}
+
+.shell-kids .link.dim {
+  opacity: .4;
+}
+
+.shell-kids .tag-head {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+}
+
+.shell-kids .tag-twist {
+  position: relative;
+  flex: none;
+  inline-size: 20px;
+  block-size: 26px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--nav-muted);
+  cursor: pointer;
+}
+
+.shell-kids .tag-twist::before {
+  position: absolute;
+  inset-block-start: 9px;
+  inset-inline-start: 6px;
+  inline-size: 6px;
+  block-size: 6px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
+  transition: transform .15s;
+  content: "";
+}
+
+.shell-kids .tag-node.open > .tag-head .tag-twist::before {
+  transform: rotate(45deg);
+}
+
+.shell-kids .tag-link {
+  flex: 1 1 auto;
+  padding-inline-start: 2px;
+  color: #dbe5e8;
+  font-weight: 600;
+}
+
+.shell-kids .tag-kids {
+  display: none;
+  margin-inline-start: 9px;
+  padding-inline-start: 8px;
+  border-inline-start: 1px solid var(--nav-line);
+}
+
+.shell-kids .tag-node.open > .tag-kids {
+  display: block;
+}
+
+/* author:AI_orion 底部：当前用户、修改密码、退出、版本号 */
+.shell-foot {
+  position: relative;
+  flex: none;
+  padding: 12px 10px 10px;
+}
+
+.shell-foot::before {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 12px;
+  block-size: 1px;
+  background: var(--nav-line);
+  content: "";
+}
+
+.shell-user {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-inline-size: 0;
+}
+
+.shell-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  margin-inline-end: 8px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 8%);
+  color: #f3f4f6;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.shell-user-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.shell-user-name,
+.shell-user-role,
+.shell-build {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shell-user-name {
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.shell-user-role {
+  color: var(--nav-muted);
+  font-size: 11.5px;
+}
+
+.shell-foot .shell-item {
+  margin-block: 6px 0;
+}
+
+/* author:AI_orion 宠物待在导航内，窄屏时移到顶栏右侧。 */
+.shell-foot .shell-pet-toggle {
+  inline-size: 100%;
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--nav-text);
+  font: inherit;
+  text-align: start;
+}
+
+.shell-foot .shell-pet-toggle:hover {
+  background: var(--nav-hover);
+  color: #fff;
+}
+
+.shell-pet-switch {
+  display: grid;
+  flex: none;
+  align-items: center;
+  inline-size: 24px;
+  block-size: 14px;
+  padding: 2px;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 17%);
+}
+
+.shell-pet-switch::before {
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: 50%;
+  background: var(--nav-text);
+  content: "";
+}
+
+.shell-pet-toggle[aria-pressed="true"] .shell-pet-switch {
+  justify-items: end;
+  background: var(--nav-accent);
+}
+
+.shell-pet-toggle[aria-pressed="true"] .shell-pet-switch::before {
+  background: #fff;
+}
+
+.shell-pet {
+  display: grid;
+  place-items: center;
+  margin-block-end: 4px;
+}
+
+.shell-pet-visual {
+  position: relative;
+  inline-size: min(100%, 148px);
+  aspect-ratio: 320 / 264;
+  border-radius: 14px;
+  background: radial-gradient(ellipse at 50% 60%, rgb(47 158 150 / 24%), rgb(255 215 160 / 6%) 46%, transparent 74%);
+  cursor: pointer;
+  transition: transform .22s ease, background .22s ease;
+}
+
+.shell-pet-visual:hover {
+  transform: translateY(-2px);
+  background: radial-gradient(ellipse at 50% 58%, rgb(47 158 150 / 34%), rgb(255 215 160 / 10%) 50%, transparent 76%);
+}
+
+.shell-pet-visual canvas,
+.shell-pet-visual .shell-pet-poster {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.shell-pet-visual canvas {
+  visibility: hidden;
+}
+
+.shell-pet-visual canvas[data-ready="true"] {
+  visibility: visible;
+}
+
+.shell-pet-visual canvas[data-ready="true"] + .shell-pet-poster {
+  visibility: hidden;
+}
+
+.shell-build {
+  margin: 8px 2px 0;
+  color: var(--nav-muted);
+  font-size: 11px;
+}
+
+.shell-build:empty {
+  display: none;
+}
+
+.shell-strip,
+.shell-scrim {
+  display: none;
+}
+
+/* author:AI_orion 宽屏收起：只留图标，名称用悬停提示 */
+@media (min-width: 901px) {
+  body.app-shell.nav-mini {
+    --nav-w: 60px;
+  }
+
+  .nav-mini .shell-head {
+    flex-direction: column;
+    justify-content: center;
+    block-size: auto;
+    padding: 12px 0 4px;
+  }
+
+  .nav-mini .shell-brand {
+    flex: none;
+  }
+
+  .nav-mini .shell-fold svg {
+    transform: scaleX(-1);
+  }
+
+  .nav-mini :is(.shell-brand span, .shell-item .lb, .shell-twist, .shell-kids, .sim-nav-search, .shell-user-text, .shell-build) {
+    display: none !important;
+  }
+
+  .nav-mini .shell-section {
+    block-size: 1px;
+    margin: 10px 8px;
+    padding: 0;
+    overflow: hidden;
+    background: var(--nav-line);
+    color: transparent;
+  }
+
+  .nav-mini .shell-item-row {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .nav-mini .shell-pet-switch {
+    display: none;
+  }
+
+  .nav-mini .shell-pet-toggle[aria-pressed="true"] {
+    background: var(--nav-active-bg);
+    color: var(--nav-active);
+  }
+
+  .nav-mini .shell-user {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .nav-mini .shell-avatar {
+    margin: 0;
+  }
+}
+
+/* author:AI_orion 窄屏：导航变抽屉，顶部留一条带菜单按钮的栏 */
+@media (max-width: 900px) {
+  body.app-shell {
+    --nav-w: 0px;
+    --shell-top: 48px;
+  }
+
+  .shell-strip {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: var(--layer-nav);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    block-size: var(--shell-top);
+    padding: 0 12px 0 6px;
+    background: var(--nav-bg);
+    color: #fff;
+    box-shadow: inset 0 -1px 0 var(--nav-line);
+  }
+
+  .shell-menu {
+    inline-size: 40px;
+    block-size: 40px;
+    color: #fff;
+  }
+
+  .shell-strip-title {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    overflow: hidden;
+    font-size: 15px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .shell-strip img {
+    flex: none;
+    inline-size: 26px;
+    block-size: 26px;
+    border-radius: 6px;
+  }
+
+  .shell-strip .shell-pet {
+    flex: none;
+    inline-size: 54px;
+    margin: 0 0 0 auto;
+  }
+
+  .shell-strip .shell-pet-visual {
+    inline-size: 100%;
+  }
+
+  .shell-strip .shell-pet-poster {
+    border-radius: 0;
+  }
+
+  .shell-nav {
+    z-index: var(--layer-drawer);
+    inline-size: min(272px, 86vw);
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform .2s ease, visibility .2s;
+  }
+
+  .nav-open .shell-nav {
+    transform: none;
+    visibility: visible;
+    box-shadow: var(--shadow-overlay);
+  }
+
+  .shell-fold {
+    display: none;
+  }
+
+  .nav-open .shell-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--layer-drawer) - 1);
+    display: block;
+    background: var(--overlay);
+  }
+}
+
+@media print {
+  body.app-shell {
+    padding: 0;
+  }
+
+  .shell-nav,
+  .shell-strip,
+  .shell-scrim {
+    display: none !important;
+  }
+}

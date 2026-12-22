@@ -1,0 +1,425 @@
+/* author:AI_orion 工作台首页与登录页 */
+
+/* author:AI_orion 首页：三张主入口卡 + 服务状态 */
+.home-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 16px;
+}
+
+.home-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: border-color .15s, box-shadow .15s;
+}
+
+.home-card:hover,
+.home-card:focus-within {
+  border-color: var(--accent-line);
+  box-shadow: var(--shadow);
+}
+
+.home-card-main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 20px 20px 16px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.home-card-main:hover {
+  color: var(--text);
+}
+
+.home-card-icon {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  inline-size: 40px;
+  block-size: 40px;
+  margin-block-end: 6px;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.home-card-icon svg {
+  inline-size: 22px;
+  block-size: 22px;
+}
+
+.home-card h2 {
+  font-size: var(--text-lg);
+}
+
+.home-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.65;
+}
+
+.home-card-go {
+  margin-block-start: auto;
+  padding-block-start: 8px;
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.home-card-main:hover .home-card-go {
+  color: var(--accent-hover);
+}
+
+.home-card-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  min-block-size: 44px;
+  padding: 10px 20px;
+  border-block-start: 1px solid var(--line);
+  background: var(--panel2);
+  font-size: var(--text-sm);
+}
+
+.home-card-links a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.home-card-links a:hover {
+  color: var(--accent-hover);
+  text-decoration: underline;
+}
+
+.home-card-links span {
+  color: var(--faint);
+}
+
+.home-status-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-status-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel2);
+  font-size: var(--text-sm);
+}
+
+.home-status-list b {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-status-list span:last-child {
+  flex: none;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+/* author:AI_orion 骑行风景铺满登录卡片，表单由渐变托底。 */
+.login-page {
+  --accent: #284bd9;
+  --accent-hover: #1f3ab2;
+  --accent-ring: rgb(40 75 217 / 20%);
+  --accent-soft: #ebefff;
+  --text: #19213a;
+  --muted: #454e60;
+  --faint: #626a7b;
+  --login-paper: #fffdf6;
+  --login-edge: #dcded8;
+  --login-shade: rgb(36 54 74 / 20%);
+  --login-gutter: clamp(12px, 1.35vw, 24px);
+  --login-inset: clamp(30px, 7vw, 170px);
+  --control-h: clamp(44px, 5.5vh, 54px);
+  --radius-sm: 10px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-block-size: 100vh;
+  min-block-size: 100dvh;
+  padding: var(--login-gutter);
+  background: radial-gradient(ellipse at 77% 14%, #e7eefb, transparent 58%), #f3f2ed;
+}
+
+.login-shell {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template: auto 1fr / minmax(305px, 39fr) minmax(0, 61fr);
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: hidden;
+  border: 1px solid var(--login-edge);
+  border-radius: clamp(18px, 1.9vw, 32px);
+  background: #dbe4e5;
+  box-shadow: 0 26px 72px rgb(43 59 89 / 12%), 0 4px 10px rgb(43 59 89 / 5%);
+}
+
+.login-world,
+.login-poster,
+.login-shell::before {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+}
+
+.login-world,
+.login-poster {
+  z-index: -2;
+  display: block;
+}
+
+.login-world {
+  visibility: hidden;
+}
+
+.login-world[data-ready="true"] {
+  visibility: visible;
+}
+
+.login-world[data-ready="true"] + .login-poster {
+  visibility: hidden;
+}
+
+.login-poster img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: right bottom;
+}
+
+.login-shell::before {
+  z-index: -1;
+  background:
+    radial-gradient(ellipse 57% 97% at 3% 43%, #fffdf7 20%, #fffdf7fa 41%, #fffdf7e6 58%, #fffdf780 73%, #fffdf71f 89%, #fffdf700 100%),
+    linear-gradient(180deg, #24364a00 88%, var(--login-shade) 100%);
+  content: "";
+}
+
+.login-brand {
+  display: flex;
+  align-items: center;
+  grid-area: 1 / 1;
+  gap: 10px;
+  margin: clamp(20px, 4.5vh, 52px) 0 0 var(--login-inset);
+  color: var(--text);
+  font-size: 17px;
+  font-weight: 720;
+  letter-spacing: -.025em;
+}
+
+.login-brand img {
+  flex: none;
+  border-radius: 9px;
+}
+
+.login-main {
+  display: grid;
+  grid-area: 2 / 1;
+  align-items: center;
+  min-inline-size: 0;
+  padding: clamp(20px, 4vh, 48px) clamp(12px, 2.8vw, 52px) clamp(44px, 11vh, 132px) var(--login-inset);
+}
+
+.login-card {
+  inline-size: min(100%, clamp(350px, 25vw, 460px));
+}
+
+.login-heading {
+  margin-block-end: clamp(20px, 3vh, 34px);
+}
+
+.login-card .ui-title {
+  font-size: clamp(32px, min(3.8vw, 7vh), 66px);
+  font-weight: 740;
+  line-height: 1.16;
+  letter-spacing: -.045em;
+}
+
+.login-card .ui-description {
+  margin-block-start: 11px;
+  font-size: clamp(14px, 1vw, 16px);
+}
+
+.login-form {
+  display: grid;
+  gap: clamp(12px, 1.8vh, 22px);
+}
+
+.login-label {
+  display: grid;
+  gap: 7px;
+  font-weight: 600;
+}
+
+.login-label:focus-within {
+  color: var(--accent-hover);
+}
+
+.login-form input {
+  inline-size: 100%;
+  padding-inline-start: 13px;
+  font-size: 16px;
+}
+
+.login-form .pw-toggle {
+  font-size: var(--text-sm);
+}
+
+.login-submit {
+  position: relative;
+  margin-block-start: 6px;
+  font-size: var(--text-lg);
+}
+
+.login-arrow {
+  position: absolute;
+  inset-inline-end: 17px;
+  font-size: 19px;
+  line-height: 1;
+  transition: transform .21s ease-out;
+}
+
+.login-shell:is([data-scene-state="submitting"], [data-scene-state="success"]) .login-arrow {
+  transform: translateX(5px);
+}
+
+.login-shell[data-scene-state="success"] .login-submit:disabled {
+  opacity: 1;
+}
+
+.login-status {
+  min-block-size: 2em;
+  padding-block-start: 9px;
+}
+
+.login-card .msg,
+.login-hint,
+.login-gate {
+  margin: 0;
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.login-hint {
+  margin-block-start: 7px;
+  color: var(--muted);
+}
+
+.login-hint:empty {
+  display: none;
+}
+
+.login-gate {
+  display: none;
+  margin-block-start: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel2);
+}
+
+.login-stage {
+  display: grid;
+  grid-area: 1 / 2 / 3 / 3;
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+  min-inline-size: 0;
+  padding: clamp(18px, 5vh, 68px) clamp(18px, 4.5vw, 104px) clamp(28px, 7vh, 112px) clamp(8px, 2.25vw, 58px);
+}
+
+.login-visual {
+  position: relative;
+  inline-size: 100%;
+  block-size: 100%;
+  max-block-size: 920px;
+  min-block-size: 260px;
+}
+
+@media (max-width: 760px) {
+  .login-page {
+    --login-gutter: clamp(6px, 2vw, 12px);
+  }
+
+  .login-shell {
+    grid-template: auto auto 1fr / minmax(0, 1fr);
+    border-radius: 18px;
+  }
+
+  .login-shell::before {
+    background:
+      linear-gradient(180deg, #fffdf7 0%, #fffdf7fd 25%, #fffdf7ef 43%, #fffdf7aa 50%, #fffdf744 55%, #fffdf700 62%),
+      linear-gradient(180deg, #24364a00 93%, var(--login-shade) 100%);
+  }
+
+  .login-brand {
+    inline-size: min(calc(100% - 36px), 460px);
+    margin: clamp(16px, 3.2vh, 30px) auto 0;
+  }
+
+  .login-main {
+    justify-items: center;
+    padding: clamp(18px, 3vh, 30px) 18px 0;
+  }
+
+  .login-card {
+    inline-size: min(100%, 460px);
+  }
+
+  .login-heading {
+    margin-block-end: 20px;
+  }
+
+  .login-form {
+    gap: 13px;
+  }
+
+  .login-status .msg:not(:empty) {
+    inline-size: fit-content;
+    padding: 2px 7px;
+    border-radius: 5px;
+    background: var(--login-paper);
+  }
+
+  .login-stage {
+    grid-area: 3 / 1;
+    align-items: end;
+    padding: 10px 10px clamp(16px, 3.6vh, 42px);
+  }
+
+  .login-visual {
+    justify-self: center;
+    inline-size: min(100%, 550px);
+    block-size: auto;
+    max-block-size: clamp(190px, 44svh, 452px);
+    aspect-ratio: 1.21;
+    min-block-size: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-page :is(button, input, .login-arrow) {
+    transition: none;
+  }
+}

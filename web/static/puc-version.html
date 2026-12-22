@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<script src="/auth-boot.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PUC AI Bot - PUC版本巡检</title>
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="icon" type="image/png" href="/favicon.png" />
+<link rel="stylesheet" href="/css/app.css" />
+<link rel="stylesheet" href="/css/shell.css" />
+<link rel="stylesheet" href="/css/puc-version.css" />
+<link rel="stylesheet" data-analysis-report-style="true" href="/analysis-report.css?v=2">
+<link rel="stylesheet" href="/package-upload.css?v=4">
+</head>
+<body class="app-shell" data-nav="puc-version">
+<script src="/js/shell.js"></script>
+<main class="ui-page version-page">
+  <header class="ui-page-heading">
+    <div>
+      <h1 class="ui-title" id="monitorPageTitle">PUC 版本巡检</h1>
+      <div class="ui-description" id="serverLogsIntro">经中转机 <code>192.168.53.167</code> 读取目标机器 <code>/home/dp/packages/PUC-*</code> 下的 <code>Version.json</code>，汇总版本与产品类型。每天 08:00、12:00、16:00（北京时间）自动刷新，登录用户均可使用。</div>
+    </div>
+    <nav class="log-source-tabs" role="tablist" aria-label="日志来源">
+      <button id="serverLogsTab" type="button" role="tab" aria-controls="serverLogsView" aria-selected="true" class="active">服务器日志</button>
+      <button id="uploadedLogsTab" type="button" role="tab" aria-controls="uploadedLogsView" aria-selected="false">上传日志包</button>
+    </nav>
+  </header>
+
+  <div id="serverLogsView" role="tabpanel" aria-labelledby="serverLogsTab">
+    <section class="ui-panel">
+      <div class="ui-card-head">
+        <h2>服务器与版本</h2>
+        <div class="status-badge running" id="statusBadge"><span class="status-dot"></span><span id="statusText">正在加载</span></div>
+        <div class="spacer"></div>
+        <button type="button" class="btn primary" id="refreshBtn">刷新版本</button>
+      </div>
+      <div class="ui-card-body">
+        <form id="addForm" class="add-form">
+          <div class="f"><label for="ipInput">服务器 IP</label><input id="ipInput" type="text" inputmode="decimal" placeholder="10.110.37.16" autocomplete="off" required /></div>
+          <div class="f f-desc"><label for="descriptionInput">服务器描述</label><input id="descriptionInput" type="text" placeholder="用途 / 环境说明" autocomplete="off" /></div>
+          <div class="f"><label for="ownerInput">使用人</label><input id="ownerInput" type="text" placeholder="使用人" autocomplete="off" /></div>
+          <div class="f"><label for="expiresAtInput">使用截止日期</label><input id="expiresAtInput" type="date" /></div>
+          <div class="f f-action"><button type="submit" class="btn" id="addBtn">添加服务器</button></div>
+        </form>
+        <div class="content-grid" id="contentGrid">
+          <div id="pageLoad" class="scan-overlay page-load">
+            <div class="spinner" aria-hidden="true"></div>
+            <div>
+              <strong>正在加载</strong>
+              <div class="sub">正在读取服务器与版本</div>
+            </div>
+          </div>
+          <aside class="server-pane">
+            <input id="searchInput" type="search" aria-label="搜索" placeholder="搜索 IP、Version、使用人、描述" autocomplete="off" />
+            <div class="panel-title" id="serverCount">正在加载…</div>
+            <div id="serverList" class="server-list"></div>
+          </aside>
+          <section class="table-panel" id="tablePanel">
+            <div id="scanOverlay" class="scan-overlay hidden">
+              <div class="spinner" aria-hidden="true"></div>
+              <div>
+                <strong id="scanTitle">正在查询服务器版本</strong>
+                <div class="sub">请等待，结果会自动更新</div>
+              </div>
+            </div>
+            <div class="table-wrap" id="versionTable" tabindex="0" role="region" aria-label="版本巡检结果">
+              <table class="result-table">
+                <colgroup>
+                  <col class="col-ip" />
+                  <col class="col-ver" />
+                  <col class="col-owner" />
+                  <col class="col-desc" />
+                  <col class="col-vfile" />
+                  <col class="col-ptype" />
+                  <col class="col-status" />
+                  <col class="col-error" />
+                  <col class="col-expires" />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th>
+                      <span class="sortable-heading">IP
+                        <span class="sort-arrows">
+                          <button type="button" data-sort-field="ip" data-sort-direction="asc" title="升序">↑</button>
+                          <button type="button" data-sort-field="ip" data-sort-direction="desc" title="降序">↓</button>
+                        </span>
+                      </span>
+                    </th>
+                    <th>
+                      <span class="sortable-heading">Version
+                        <span class="sort-arrows">
+                          <button type="button" data-sort-field="version" data-sort-direction="asc" title="升序">↑</button>
+                          <button type="button" data-sort-field="version" data-sort-direction="desc" title="降序">↓</button>
+                        </span>
+                      </span>
+                    </th>
+                    <th>使用人</th>
+                    <th>服务器描述</th>
+                    <th>Version File</th>
+                    <th>ProductType</th>
+                    <th>Status</th>
+                    <th>Error</th>
+                    <th>截止日期</th>
+                  </tr>
+                </thead>
+                <tbody id="resultBody">
+                  <tr><td colspan="9" class="empty">正在加载…</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div id="wirePanel" class="wire-panel" hidden>
+              <div class="wire-head">
+                <strong id="wireTitle">性能监控</strong>
+                <span class="sub">/home/wire</span>
+                <div class="spacer"></div>
+                <button type="button" class="btn sm ghost" id="wireBack">返回版本</button>
+              </div>
+              <section class="analysis-panel" aria-label="AI 日志分析">
+                <div class="analysis-heading"><strong>AI 日志分析</strong><span class="analysis-hint">按日志时间筛选 · 北京时间（UTC+8）</span></div>
+                <div class="analysis-time-row">
+                  <label>开始时间<input id="analysisFrom" type="datetime-local" step="1" required></label>
+                  <label>结束时间<input id="analysisTo" type="datetime-local" step="1" required></label>
+                  <button id="analysisConfirmTime" class="btn primary" type="button">确认时间范围</button>
+                  <div class="analysis-shortcuts" id="analysisPresets"><button class="btn sm ghost" type="button" data-minutes="10">最近10分钟</button><button class="btn sm ghost" type="button" data-minutes="30">最近30分钟</button><button class="btn sm ghost" type="button" data-minutes="60">最近1小时</button></div>
+                </div>
+                <div id="analysisTimeStatus" class="analysis-hint" role="status" aria-live="polite"></div>
+                <div class="analysis-focus" id="analysisFocus"><span>分析指标</span>
+                  <label><input type="checkbox" value="CPU" checked>CPU</label>
+                  <label><input type="checkbox" value="内存" checked>内存</label>
+                  <label><input type="checkbox" value="磁盘 / I/O" checked>磁盘 / I/O</label>
+                </div>
+                <label class="analysis-question">补充问题（选填）<input id="analysisQuestion" placeholder="例如：这一时段是否有指标异常导致服务断链？" maxlength="1600"></label>
+                <details class="analysis-file-box" open><summary>日志文件 <span id="analysisFileCount">自动匹配 0 份</span></summary>
+                  <div class="analysis-file-actions"><button id="analysisPrevious" class="btn sm ghost" type="button" disabled>上一页</button><span id="analysisPageInfo" class="analysis-page-info">第 1 / 1 页 · 每页20份</span><button id="analysisNext" class="btn sm ghost" type="button" disabled>下一页</button><button id="analysisLocate" class="btn sm ghost" type="button">定位相关页</button></div>
+                  <div id="analysisFiles" class="analysis-files">正在加载日志列表…</div><div id="analysisFilesStatus" class="analysis-hint" aria-live="polite"></div>
+                </details>
+                <div class="analysis-submit"><button id="analysisRun" type="button" class="btn primary">开始 AI 分析</button><button id="analysisRefresh" type="button" class="btn ghost">刷新任务状态</button><button id="analysisResume" type="button" class="btn ghost" hidden>继续生成报告</button><span class="analysis-hint">按时间范围自动匹配日志，无需选择文件。单次跨度不超过24小时；超过资源上限将提示缩小范围，不会截断后分析。</span></div>
+                <div id="analysisProgress" class="analysis-hint" role="status" aria-live="polite"></div>
+                <div id="analysisOutput" class="analysis-output" role="status" aria-live="polite">设置时间范围后开始分析，系统会自动匹配相关日志。</div>
+              </section><div id="wireBody"></div>
+            </div>
+          </section>
+        </div>
+        <div class="meta"><span id="outputPath"></span></div>
+        <div class="msg" id="pageMsg"></div>
+      </div>
+    </section>
+  </div>
+
+  <section id="uploadedLogsView" class="ui-stack" role="tabpanel" aria-labelledby="uploadedLogsTab" hidden>
+    <section class="ui-panel">
+      <div class="ui-card-head"><h2>上传监控日志包</h2><span class="hint">支持未登记服务器的历史日志</span></div>
+      <div class="ui-card-body">
+        <form id="packageUploadForm" class="pkg-upload-form">
+          <label class="wide">压缩文件<input id="packageFile" type="file" accept=".zip,.tar,.tar.gz,.tgz,.tar.zst,.log.gz,.log.zst,.zst" required></label>
+          <label>来源 / 主机（选填）<input id="packageSource" type="text" maxlength="200" placeholder="例如：现场A / 10.8.8.8"></label>
+          <label>描述（选填）<input id="packageDescription" type="text" maxlength="1000" placeholder="现场、采集日期或问题说明"></label>
+          <div class="pkg-upload-actions wide"><button id="packageUpload" class="btn primary" type="submit">上传日志包</button><progress id="packageUploadProgress" max="100" value="0" hidden></progress><span class="pkg-sub">支持 ZIP、TAR、GZIP、Zstandard，单包不超过512MiB。</span></div>
+        </form>
+        <div id="packageUploadStatus" class="pkg-status-line" role="status" aria-live="polite">原始压缩文件与日志文件会持久化保存，可在下方搜索和再次分析。</div>
+      </div>
+    </section>
+    <section class="ui-panel">
+      <div class="ui-card-head"><h2>日志包库</h2><span class="hint">按文件名、来源或描述搜索</span></div>
+      <div class="ui-card-body">
+        <div class="pkg-library-toolbar"><input id="packageSearch" type="search" placeholder="搜索日志包 / 包内文件名 / 来源 / 描述" autocomplete="off"><button id="packageListRefresh" class="btn ghost" type="button">刷新列表</button></div>
+        <div id="packageList" class="pkg-items"></div>
+        <div id="packageListStatus" class="pkg-status-line" role="status"></div>
+        <div class="pkg-pagination"><button id="packagePrevious" class="btn sm ghost" type="button" disabled>上一页</button><span id="packagePageInfo">第 1 / 1 页 · 每页20个</span><button id="packageNext" class="btn sm ghost" type="button" disabled>下一页</button></div>
+      </div>
+    </section>
+    <section id="packageDetail" class="ui-panel" hidden>
+      <div class="ui-card-head"><h2 id="packageDetailTitle">日志包详情</h2><span id="packageDetailMeta" class="hint"></span></div>
+      <div class="ui-card-body">
+        <div id="packageDetailStatus" class="pkg-status-line" role="status"></div>
+        <details class="analysis-file-box" open><summary>包内监控日志</summary><div id="packageFiles" class="pkg-members"></div><div class="pkg-pagination"><button id="packageMemberPrevious" class="btn sm ghost" type="button" disabled>上一页</button><span id="packageMemberPage">第 1 / 1 页</span><button id="packageMemberNext" class="btn sm ghost" type="button" disabled>下一页</button></div></details>
+        <section class="pkg-analyze" aria-label="上传日志包 AI 分析">
+          <div class="analysis-heading"><strong>AI 日志分析</strong><span class="analysis-hint">按包内日志时间自动匹配 · 北京时间（UTC+8）</span></div>
+          <div class="analysis-time-row"><label>开始时间<input id="packageFrom" type="datetime-local" step="1"></label><label>结束时间<input id="packageTo" type="datetime-local" step="1"></label><button id="packageConfirmTime" class="btn primary" type="button">确认时间范围</button></div>
+          <div id="packageTimeStatus" class="pkg-status-line" role="status">打开日志包后自动填入采样范围。</div>
+          <div id="packageFocus" class="analysis-focus"><span>分析指标</span><label><input type="checkbox" value="CPU" checked>CPU</label><label><input type="checkbox" value="内存" checked>内存</label><label><input type="checkbox" value="磁盘 / I/O" checked>磁盘 / I/O</label></div>
+          <label class="analysis-question">补充问题（选填）<input id="packageQuestion" maxlength="1600" placeholder="例如：这个时间范围是否有CPU、内存或磁盘异常？"></label>
+          <div class="analysis-submit"><button id="packageAnalyze" class="btn primary" type="button" disabled>开始 AI 分析</button><button id="packageAnalysisResume" type="button" class="btn ghost" hidden>继续生成报告</button><button id="packageAnalysisRefresh" class="btn ghost" type="button">刷新任务状态</button><span class="pkg-sub">自动匹配包内日志，无需手动选择文件；单次范围不超过24小时。</span></div>
+          <div id="packageAnalysisProgress" class="pkg-status-line" role="status" aria-live="polite"></div>
+          <div id="packageReport" class="analysis-output" role="status" aria-live="polite">选择时间范围后开始分析。</div>
+        </section>
+      </div>
+    </section>
+  </section>
+</main>
+<script src="/vendor/analysis-markdown/marked.umd.js?v=18.1.2"></script>
+<script src="/vendor/analysis-markdown/purify.min.js?v=3.4.17"></script>
+<script src="/analysis-report.js?v=3"></script>
+<script src="puc-version.js?v=scan-fast-20261112b"></script>
+<script src="/package-upload.js?v=4"></script>
+</body>
+</html>

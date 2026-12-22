@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<script src="/auth-boot.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PUC AI Bot · 工作台</title>
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="icon" type="image/png" href="/favicon.png" />
+<link rel="stylesheet" href="/css/app.css" />
+<link rel="stylesheet" href="/css/shell.css" />
+<link rel="stylesheet" href="/css/entry.css" />
+</head>
+<body class="app-shell" data-nav="home">
+<script src="/js/shell.js"></script>
+<main class="ui-page">
+  <header class="ui-page-heading">
+    <div>
+      <h1 class="ui-title" id="homeTitle">工作台</h1>
+      <p class="ui-description">查配置手册、排查外场问题，或启动模拟任务。</p>
+    </div>
+  </header>
+
+  <div class="ui-stack">
+    <div class="home-cards" aria-label="主要功能">
+      <article class="ui-panel home-card">
+        <a class="home-card-main" href="index.html">
+          <span class="home-card-icon" data-icon="chat" aria-hidden="true"></span>
+          <h2>知识问答</h2>
+          <p>检索配置手册，结合知识库内容回答 PUC 使用与配置问题。</p>
+          <span class="home-card-go">开始问答 →</span>
+        </a>
+        <div class="home-card-links">
+          <a href="knowledge.html">知识库文档</a>
+          <a href="tools.html">工具上传</a>
+          <a href="notes.html">小记</a>
+        </div>
+      </article>
+      <article class="ui-panel home-card">
+        <a class="home-card-main" href="onsite.html">
+          <span class="home-card-icon" data-icon="pin" aria-hidden="true"></span>
+          <h2>外场助手</h2>
+          <p>按版本、镜像或问题描述检索外场资料，定位相关说明。</p>
+          <span class="home-card-go">查找外场资料 →</span>
+        </a>
+        <div class="home-card-links">
+          <a href="onsite-images.html">镜像管理</a>
+        </div>
+      </article>
+      <article class="ui-panel home-card">
+        <a class="home-card-main" href="/manuals.html">
+          <span class="home-card-icon" data-icon="book" aria-hidden="true"></span>
+          <h2>交付运维</h2>
+          <p>查阅配置手册和设计方案、运行模拟工具和巡检 PUC 版本。</p>
+          <span class="home-card-go">查看配置手册 →</span>
+        </a>
+        <div class="home-card-links">
+          <a href="/designs.html">方案设计</a>
+          <a href="/protocols.html">协议速览</a>
+          <a href="/sim.html">模拟工具</a>
+          <a href="/puc-version.html">PUC 版本巡检</a>
+          <a href="/version-management.html">版本与项目管理</a>
+        </div>
+      </article>
+    </div>
+
+    <section class="ui-panel" aria-labelledby="statusTitle">
+      <div class="ui-card-head">
+        <h2 id="statusTitle">服务状态</h2>
+        <span class="hint" id="statusNote">正在检查</span>
+      </div>
+      <div class="ui-card-body">
+        <ul class="home-status-list" id="statusList">
+          <li data-key="llm"><span class="dot off"></span><b>大模型</b><span>—</span></li>
+          <li data-key="knowledge"><span class="dot off"></span><b>知识库</b><span>—</span></li>
+          <li data-key="postgres"><span class="dot off"></span><b>PostgreSQL</b><span>—</span></li>
+          <li data-key="ftp"><span class="dot off"></span><b>FTP</b><span>—</span></li>
+          <li data-key="onsite"><span class="dot off"></span><b>外场</b><span>—</span></li>
+          <li data-key="sim"><span class="dot off"></span><b>模拟</b><span>—</span></li>
+        </ul>
+      </div>
+    </section>
+  </div>
+</main>
+<script>
+// author:AI_orion 首页只读一次服务状态，逐项标出是否可用
+(function () {
+  var note = document.getElementById("statusNote");
+  fetch("/api/status", { credentials: "same-origin" })
+    .then(function (r) { return r.json(); })
+    .then(function (st) {
+      var down = 0;
+      document.querySelectorAll("#statusList li").forEach(function (li) {
+        var ok = !!(st[li.getAttribute("data-key")] || {}).ok;
+        if (!ok) down += 1;
+        li.querySelector(".dot").className = "dot " + (ok ? "ok" : "warn");
+        li.lastElementChild.textContent = ok ? "正常" : "未就绪";
+      });
+      note.textContent = down ? down + " 项未就绪，相关功能可能不可用" : "全部正常";
+    })
+    .catch(function () {
+      note.textContent = "读不到服务状态";
+    });
+})();
+</script>
+</body>
+</html>

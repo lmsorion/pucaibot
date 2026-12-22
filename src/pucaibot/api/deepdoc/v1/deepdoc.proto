@@ -1,0 +1,15 @@
+syntax = "proto3";
+package pucaibot.deepdoc.v1;
+
+service Deepdoc {
+  rpc Parse(ParseRequest) returns (ParseResponse);
+}
+
+message ParseRequest {
+  string filename = 1;
+  bytes content = 2;
+}
+
+message ParseResponse {
+  string text = 1;
+}

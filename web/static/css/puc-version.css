@@ -1,0 +1,801 @@
+/*
+ * author:AI_orion
+ * PUC 版本巡检页：添加服务器的表单、左侧服务器列表、右侧版本表格；
+ * 点「性能监控」后右侧换成曲线和 AI 日志分析。上传日志包的部分在 /package-upload.css，报告正文在 /analysis-report.css。
+ */
+.version-page {
+  --content-max: 1480px;
+}
+
+.version-page .sub {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+/* author:AI_orion 巡检状态：圆点 + 文字，颜色随 running / idle / failed 变 */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-inline-size: 100%;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.status-dot {
+  flex: none;
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.status-badge.running { background: var(--warn-soft); color: var(--warn); }
+.status-badge.idle { background: var(--ok-soft); color: var(--ok); }
+.status-badge.failed { background: var(--danger-soft); color: var(--danger); }
+
+/* author:AI_orion 添加服务器：宽屏一行排完，变窄后两列，再窄一列 */
+.add-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  margin-block-end: 16px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel2);
+}
+
+.add-form .f > label {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.content-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+
+.server-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+.panel-title {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.server-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-block-size: 520px;
+  overflow: auto;
+}
+
+.server-row {
+  flex: none;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.server-row:hover {
+  border-color: var(--line-strong);
+}
+
+.server-row.editing,
+.server-row.monitoring {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.server-row-main {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.server-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+}
+
+.server-info strong {
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.server-meta {
+  line-height: 1.5;
+}
+
+.server-actions {
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+
+.server-actions .btn.icon {
+  inline-size: 26px;
+  min-block-size: 26px;
+  padding: 0;
+}
+
+.server-actions .btn.icon svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+.server-more {
+  position: relative;
+  display: inline-flex;
+}
+
+.server-more-toggle {
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+/* author:AI_orion 下拉菜单用 fixed 定位（脚本算坐标），不会被表格或列表的滚动区裁掉 */
+.server-more-menu,
+.ip-menu {
+  position: fixed;
+  z-index: var(--layer-menu);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 140px;
+  padding: 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow-overlay);
+}
+
+.server-more-menu[hidden],
+.ip-menu[hidden] {
+  display: none !important;
+}
+
+.server-more-item,
+.ip-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  inline-size: 100%;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font: var(--text-xs)/1.5 var(--font-ui);
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.server-more-item:hover,
+.ip-menu-item:hover {
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+}
+
+.ip-menu-label {
+  font-weight: 600;
+}
+
+.ip-menu-port {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.edit-form {
+  display: grid;
+  gap: 10px;
+  margin-block-start: 10px;
+  padding-block-start: 10px;
+  border-block-start: 1px dashed var(--line-strong);
+}
+
+.edit-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.edit-form .f > label {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* author:AI_orion 版本表格：col 的宽度是每列的下限，多出来的宽度按内容多少分给各列；放不下时在自己的框里横向滚动，表头吸顶 */
+.table-panel {
+  position: relative;
+  min-inline-size: 0;
+  min-block-size: 320px;
+}
+
+.table-wrap {
+  max-block-size: 600px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+table.result-table {
+  min-inline-size: 960px;
+  table-layout: auto;
+}
+
+.result-table :is(th, td) {
+  padding: 9px 10px;
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+
+.result-table th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+}
+
+.result-table .col-ip { inline-size: 124px; }
+.result-table .col-ver { inline-size: 150px; }
+.result-table .col-owner { inline-size: 76px; }
+.result-table .col-desc { inline-size: 140px; }
+.result-table .col-vfile { inline-size: 180px; }
+.result-table .col-ptype { inline-size: 96px; }
+.result-table .col-status { inline-size: 64px; }
+.result-table .col-expires { inline-size: 100px; }
+
+.result-table td:is(.ip, .expires) {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.result-table td.ver {
+  font-weight: 500;
+}
+
+.result-table td:is(.desc, .vfile) {
+  color: var(--muted);
+}
+
+.result-table td:is(.vfile, .error) {
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
+.result-table td.error,
+.status-error {
+  color: var(--danger);
+}
+
+.result-table td.error:not(:empty) {
+  min-inline-size: 180px;
+}
+
+.status-ok {
+  color: var(--ok);
+}
+
+.result-table td.empty {
+  padding: 36px 16px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.sortable-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sort-arrows {
+  display: inline-flex;
+}
+
+.sort-arrows button {
+  padding: 0 3px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--faint);
+  font: inherit;
+  cursor: pointer;
+}
+
+.sort-arrows button:hover {
+  color: var(--text);
+}
+
+.sort-arrows button.active {
+  color: var(--accent);
+}
+
+.ip-dropdown {
+  position: relative;
+  display: inline-block;
+  max-inline-size: 100%;
+}
+
+.ip-link {
+  max-inline-size: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 500;
+  text-align: start;
+  cursor: pointer;
+}
+
+.ip-link:hover {
+  color: var(--accent-hover);
+  text-decoration: underline;
+}
+
+/* author:AI_orion 加载遮罩：盖住列表和表格，避免把加载中看成没有数据 */
+.scan-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 16px;
+  border-radius: var(--radius);
+  background: rgb(246 248 248 / 94%);
+  font-size: var(--text-sm);
+}
+
+.scan-overlay.hidden {
+  display: none;
+}
+
+.scan-overlay.page-load {
+  z-index: 6;
+}
+
+.scan-overlay .spinner {
+  inline-size: 28px;
+  block-size: 28px;
+  border-width: 3px;
+}
+
+.version-page .meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-block-start: 12px;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+}
+
+.version-page .meta:has(> span:only-child:empty) {
+  display: none;
+}
+
+.version-page .msg {
+  margin-block-start: 8px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.version-page .msg:empty {
+  display: none;
+}
+
+/* author:AI_orion 性能监控：状态、曲线、AI 日志分析 */
+.wire-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-inline-size: 0;
+  min-block-size: 320px;
+}
+
+.wire-panel[hidden] {
+  display: none !important;
+}
+
+.wire-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.wire-head strong {
+  font-size: 15px;
+}
+
+.wire-head .sub {
+  margin: 0;
+  font-family: var(--font-mono);
+}
+
+.wire-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block-end: 10px;
+}
+
+.wire-chip.on { background: var(--ok-soft); color: var(--ok); }
+.wire-chip.off { background: var(--warn-soft); color: var(--warn); }
+
+.wire-charts {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 10px;
+  min-block-size: 148px;
+}
+
+.wire-chart {
+  min-inline-size: 0;
+  padding: 10px 10px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.wire-chart.wide {
+  grid-column: 1 / -1;
+}
+
+.wire-chart h3 {
+  margin: 0 0 2px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.wire-readout {
+  min-block-size: 17px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wire-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 2px 0 4px;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.wire-legend i {
+  display: inline-block;
+  inline-size: 12px;
+  block-size: 8px;
+  margin-inline-end: 5px;
+  border-radius: 2px;
+}
+
+.wire-chart canvas {
+  display: block;
+  inline-size: 100%;
+  block-size: 136px;
+  cursor: crosshair;
+}
+
+.wire-spin {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 2px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+#wireBody > .empty {
+  padding: 28px 16px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* author:AI_orion AI 日志分析的表单：时间范围、指标、补充问题、日志文件。上传日志包页（.pkg-analyze）用同一套 */
+.analysis-panel {
+  display: grid;
+  gap: 14px;
+  min-inline-size: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel2);
+}
+
+.analysis-heading,
+.analysis-time-row,
+.analysis-focus,
+.analysis-submit,
+.analysis-file-actions,
+.analysis-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-inline-size: 0;
+}
+
+.analysis-time-row {
+  align-items: flex-end;
+}
+
+.analysis-heading strong {
+  font-size: var(--text-md);
+}
+
+.analysis-hint {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.analysis-hint:empty {
+  display: none;
+}
+
+.analysis-time-pending {
+  color: var(--warn) !important;
+}
+
+.analysis-time-row > label,
+.analysis-question {
+  display: grid;
+  gap: 5px;
+  min-inline-size: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.analysis-time-row > label {
+  flex: 1 1 210px;
+}
+
+.analysis-time-row > label > input,
+.analysis-question > input {
+  inline-size: 100%;
+}
+
+.analysis-shortcuts {
+  gap: 6px;
+}
+
+.analysis-focus {
+  font-size: var(--text-sm);
+}
+
+.analysis-focus > span {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.analysis-focus label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.analysis-submit .analysis-hint {
+  flex: 1 1 260px;
+}
+
+/* author:AI_orion 还没有报告时，结果框里只有一句提示文字，给它留出内边距 */
+.analysis-output:not(:has(*)) {
+  padding: 12px 14px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.analysis-file-box {
+  min-inline-size: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.analysis-file-box summary {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.analysis-file-box summary span {
+  margin-inline-start: 8px;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.analysis-file-actions {
+  margin-block: 10px;
+}
+
+.analysis-page-info {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.analysis-files {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 8px;
+  max-block-size: 360px;
+  overflow: auto;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.analysis-file-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-inline-size: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel2);
+  font-size: var(--text-xs);
+}
+
+.analysis-file-card.is-matched {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.analysis-file-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.analysis-file-name {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  color: var(--text);
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.analysis-file-download {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 26px;
+  block-size: 26px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  color: var(--accent);
+}
+
+.analysis-file-download:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.analysis-file-download svg {
+  display: block;
+  inline-size: 15px;
+  block-size: 15px;
+}
+
+.analysis-match-badge {
+  color: var(--accent-hover);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.analysis-file-times {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+
+.analysis-file-range-note {
+  color: var(--warn);
+}
+
+/* author:AI_orion 屏幕不够宽时：服务器列表排到表格上方、横向铺成几列，表格和性能曲线占满整行 */
+@media (max-width: 1680px) {
+  .content-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .server-pane {
+    flex-flow: row wrap;
+    align-items: center;
+    gap: 8px 12px;
+  }
+
+  .server-pane > input {
+    flex: 0 1 320px;
+  }
+
+  .server-list {
+    display: grid;
+    flex: 1 1 100%;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+    align-items: start;
+    max-block-size: 236px;
+  }
+}
+
+@media (max-width: 1240px) {
+  .add-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .add-form .f-action {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+}
+
+@media (max-width: 1040px) {
+  .wire-charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  .add-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .add-form .f-action {
+    justify-self: stretch;
+  }
+
+  .add-form .f-action .btn {
+    inline-size: 100%;
+  }
+}

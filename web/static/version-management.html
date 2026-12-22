@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<script src="/auth-boot.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PUC AI Bot - 版本与项目管理</title>
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="stylesheet" href="/css/app.css" />
+<link rel="stylesheet" href="/css/shell.css" />
+<link rel="stylesheet" href="/css/version-management.css?v=17" />
+<script src="/version-management.js?v=16" defer></script>
+</head>
+<body class="app-shell" data-nav="version-management">
+<script src="/js/shell.js"></script>
+<main class="ui-page version-page">
+  <header class="ui-page-heading">
+    <h1 class="ui-title">版本与项目管理</h1>
+  </header>
+
+  <nav class="ui-tabs version-tabs" aria-label="管理分类">
+    <a class="ui-tab on" id="versionTab" href="/version-management.html" aria-current="page">版本管理</a>
+    <a class="ui-tab" id="projectTab" href="/version-management.html?view=projects">项目管理</a>
+    <a class="ui-tab" id="buildTab" href="/version-management.html?view=builds">分支与打包</a>
+  </nav>
+
+  <div id="versionsView">
+  <div class="version-view-actions">
+    <button class="ui-btn ui-btn-primary" id="versionCreate" type="button" hidden disabled>新建版本</button>
+  </div>
+  <section class="ui-panel version-toolbar">
+    <form class="version-search" id="versionSearch" role="search">
+      <input id="versionQuery" type="search" maxlength="200" placeholder="按版本名模糊查询" aria-label="按版本名模糊查询" />
+      <button class="ui-btn ui-btn-primary" type="submit">查询</button>
+      <button class="ui-btn" id="versionClear" type="button">清空</button>
+    </form>
+    <div class="version-columns">
+      <button class="ui-btn" id="columnAll" type="button">全部列</button>
+      <details class="column-picker" id="columnPicker">
+        <summary class="ui-btn">选择展示列</summary>
+        <div class="column-picker-menu" id="columnOptions"></div>
+      </details>
+      <button class="ui-btn" id="fieldCreate" type="button">管理字段</button>
+      <button class="ui-btn" id="exportVisible" type="button">导出当前列</button>
+      <button class="ui-btn" id="exportAll" type="button">导出全部列</button>
+    </div>
+  </section>
+
+  <div class="version-conditions" id="versionConditions" aria-label="当前列筛选与排序" hidden>
+    <div class="version-condition-tags" id="versionConditionTags"></div>
+    <button class="ui-btn ui-btn-sm" id="versionConditionsClear" type="button">清除列条件</button>
+  </div>
+  <p class="version-status" id="versionStatus" role="status">正在加载版本…</p>
+  <section class="ui-panel version-table-panel">
+    <div class="version-table-scroll">
+      <table class="ui-table version-table">
+        <thead><tr id="versionHead"></tr></thead>
+        <tbody id="versionBody"></tbody>
+      </table>
+    </div>
+    <div class="version-pager" id="versionPager">
+      <span id="versionPageSummary">第 1 / 1 页</span>
+      <label>每页
+        <select id="versionPageSize" aria-label="每页记录数">
+          <option value="20">20 条</option>
+          <option value="50">50 条</option>
+          <option value="100">100 条</option>
+        </select>
+      </label>
+      <button class="ui-btn ui-btn-sm" id="versionPrev" type="button">上一页</button>
+      <button class="ui-btn ui-btn-sm" id="versionNext" type="button">下一页</button>
+    </div>
+  </section>
+  </div>
+
+  <div class="project-layout" id="projectsView" hidden>
+    <section class="ui-panel" aria-labelledby="projectBranchesTitle">
+      <header class="ui-card-head project-panel-head">
+        <h2 id="projectBranchesTitle">分支</h2>
+        <button class="ui-btn ui-btn-sm" id="branchCreate" type="button" hidden disabled>新建分支</button>
+      </header>
+      <div class="ui-card-body">
+        <label class="ui-label" for="projectBranchFilter">按分支查看项目</label>
+        <select class="ui-field" id="projectBranchFilter" disabled><option value="">请选择分支</option></select>
+        <p class="project-status" id="projectBranchStatus" role="status">正在加载分支…</p>
+      </div>
+    </section>
+    <section class="ui-panel" aria-labelledby="projectListTitle">
+      <header class="ui-card-head project-panel-head">
+        <h2 id="projectListTitle">项目列表</h2>
+        <button class="ui-btn ui-btn-primary" id="projectCreate" type="button" hidden disabled>新建项目</button>
+      </header>
+      <div class="ui-card-body">
+        <form class="project-search" id="projectSearch" role="search" aria-label="查找项目">
+          <input class="ui-field" id="projectQuery" type="search" placeholder="搜索项目名称" aria-label="搜索项目名称" maxlength="200" disabled />
+          <button class="ui-btn" id="projectSearchButton" type="submit" disabled>搜索</button>
+        </form>
+        <p class="project-status" id="projectStatus" role="status"></p>
+        <div class="ui-table-scroll project-table" id="projectResults" aria-busy="true">
+          <table class="ui-table">
+            <thead><tr><th scope="col">项目名称</th><th scope="col">所属分支</th></tr></thead>
+            <tbody id="projectRows"></tbody>
+          </table>
+        </div>
+        <nav class="version-pager project-pager" aria-label="项目分页">
+          <span id="projectPageSummary" role="status"></span>
+          <button class="ui-btn ui-btn-sm" id="projectPrev" type="button" disabled>上一页</button>
+          <button class="ui-btn ui-btn-sm" id="projectNext" type="button" disabled>下一页</button>
+        </nav>
+      </div>
+    </section>
+  </div>
+  <section id="buildsView" hidden>
+    <form class="ui-panel build-toolbar" id="buildSearch" role="search" aria-label="筛选打包指南">
+      <label class="ui-form-item build-query">
+        <span class="ui-label">搜索打包指南</span>
+        <input id="buildQuery" type="search" maxlength="200" placeholder="分支名、构建工程或备注" />
+      </label>
+      <button class="ui-btn" type="submit">搜索</button>
+      <button class="ui-btn ui-btn-primary" id="buildCreate" type="button" hidden disabled>新增指南</button>
+    </form>
+    <p class="project-status" id="buildStatus" role="status">正在加载打包指南…</p>
+    <div class="ui-panel ui-table-scroll build-guide-scroll" id="buildGuideResults" role="region" aria-label="分支与打包列表" tabindex="0" aria-busy="true">
+      <table class="ui-table build-guide-table" aria-label="分支与打包记录">
+        <thead>
+          <tr>
+            <th scope="col" class="build-guide-name">
+              <label for="buildGuideBranchFilter">分支名</label>
+              <input id="buildGuideBranchFilter" class="build-guide-name-filter" type="search" placeholder="输入分支名片段" maxlength="180" autocomplete="off" />
+            </th>
+            <th scope="col" class="build-guide-description">描述说明</th>
+            <th scope="col" class="build-guide-branch">DP分支</th>
+            <th scope="col" class="build-guide-branch">DB分支</th>
+            <th scope="col" class="build-guide-job">构建工程</th>
+            <th scope="col" class="build-guide-remarks">备注</th>
+            <th scope="col" id="buildGuideActions" hidden>操作</th>
+          </tr>
+        </thead>
+        <tbody id="buildGuideList"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<dialog class="ui-panel version-dialog build-dialog" id="buildDialog" aria-labelledby="buildDialogTitle">
+  <form id="buildForm">
+    <header class="ui-card-head"><h2 id="buildDialogTitle">新增打包指南</h2></header>
+    <div class="ui-card-body version-form-body">
+      <fieldset class="build-branch-field">
+        <legend class="ui-label">PUC_Server 分支</legend>
+        <div class="ui-form-item">
+          <label class="ui-label" id="buildBranchLabel" for="buildBranchQuery">分支名</label>
+          <div class="build-branch-picker">
+            <input id="buildBranchName" type="hidden" />
+            <input id="buildBranchQuery" type="text" role="combobox" aria-expanded="false" aria-controls="buildBranchOptions" aria-autocomplete="list" aria-describedby="buildBranchStatus" placeholder="输入分支名片段或选择分支" maxlength="180" autocomplete="off" spellcheck="false" />
+            <div class="build-branch-popup" id="buildBranchPopup" hidden>
+              <ul id="buildBranchOptions" class="build-branch-options" role="listbox" aria-labelledby="buildBranchLabel"></ul>
+              <p id="buildBranchEmpty" class="build-branch-empty" role="status" hidden></p>
+            </div>
+          </div>
+        </div>
+        <div class="build-target-actions">
+          <p class="project-status" id="buildBranchStatus" role="status"></p>
+          <button class="ui-btn ui-btn-sm" id="buildBranchReload" type="button" hidden>重新加载分支</button>
+        </div>
+      </fieldset>
+      <div class="build-tag-grid">
+        <fieldset class="build-tag-editor">
+          <legend class="ui-label">DP 分支</legend>
+          <div class="build-tag-rows" id="buildDpTags"></div>
+          <button class="ui-btn ui-btn-sm" id="buildDpTagAdd" type="button">添加 DP 标签</button>
+        </fieldset>
+        <fieldset class="build-tag-editor">
+          <legend class="ui-label">DB 分支</legend>
+          <div class="build-tag-rows" id="buildDbTags"></div>
+          <button class="ui-btn ui-btn-sm" id="buildDbTagAdd" type="button">添加 DB 标签</button>
+        </fieldset>
+      </div>
+      <fieldset class="build-target-editor">
+        <legend class="ui-label">Jenkins 构建工程</legend>
+        <div class="build-target-actions">
+          <button class="ui-btn ui-btn-sm" id="buildTargetAdd" type="button">添加 Jenkins 工程</button>
+          <button class="ui-btn ui-btn-sm" id="buildTargetClear" type="button" hidden>清空构建入口</button>
+        </div>
+        <p class="project-status" id="buildTargetLegacy" hidden>此记录包含历史构建工程。添加 Jenkins 入口后可使用已选链接。</p>
+        <div class="build-target-list" id="buildTargets"></div>
+        <section class="build-jenkins" id="buildJenkinsPicker" aria-labelledby="buildJenkinsTitle" hidden>
+          <header class="build-target-actions">
+            <h3 id="buildJenkinsTitle" tabindex="-1">选择 Jenkins 工程</h3>
+            <button class="ui-btn ui-btn-sm" id="buildJenkinsClose" type="button">关闭目录</button>
+          </header>
+          <p class="build-jenkins-path" id="buildJenkinsPath"></p>
+          <div class="build-target-actions">
+            <button class="ui-btn ui-btn-sm" id="buildJenkinsUp" type="button" hidden>上一级</button>
+            <button class="ui-btn ui-btn-sm" id="buildJenkinsRetry" type="button" hidden>重新加载目录</button>
+          </div>
+          <p class="project-status" id="buildJenkinsStatus" role="status"></p>
+          <ul class="build-jenkins-items" id="buildJenkinsItems" aria-label="Jenkins 下级目录与构建任务"></ul>
+        </section>
+      </fieldset>
+      <label class="ui-form-item"><span class="ui-label">描述说明</span><textarea name="description" rows="2" maxlength="4000"></textarea></label>
+      <label class="ui-form-item"><span class="ui-label">备注</span><textarea name="notes" rows="3" maxlength="8000"></textarea></label>
+      <p class="project-status" id="buildFeedback" role="status"></p>
+    </div>
+    <footer class="version-dialog-actions">
+      <button class="ui-btn" id="buildCancel" type="button">取消</button>
+      <button class="ui-btn ui-btn-primary" id="buildSave" type="submit">保存</button>
+    </footer>
+  </form>
+</dialog>
+
+<dialog class="ui-panel field-dialog" id="projectDialog" aria-labelledby="projectDialogTitle">
+  <form id="projectForm">
+    <header class="ui-card-head"><h2 id="projectDialogTitle">新建项目</h2></header>
+    <div class="ui-card-body version-form-body">
+      <label class="ui-form-item" id="projectDialogBranchField">
+        <span class="ui-label">所属分支</span>
+        <select class="ui-field" id="projectDialogBranch" required></select>
+      </label>
+      <label class="ui-form-item">
+        <span class="ui-label" id="projectNameLabel">项目名称</span>
+        <input class="ui-field" id="projectName" type="text" maxlength="200" required />
+      </label>
+      <p class="project-status" id="projectFeedback" role="status"></p>
+    </div>
+    <footer class="version-dialog-actions">
+      <button class="ui-btn" id="projectCancel" type="button">取消</button>
+      <button class="ui-btn ui-btn-primary" id="projectSave" type="submit">保存</button>
+    </footer>
+  </form>
+</dialog>
+
+<dialog class="ui-panel version-dialog" id="versionDialog" aria-labelledby="versionDialogTitle">
+  <form id="versionForm">
+    <header class="ui-card-head"><h2 id="versionDialogTitle">新建版本</h2></header>
+    <div class="ui-card-body version-form-body">
+      <div class="version-core-grid">
+        <label class="ui-form-item"><span class="ui-label">发布时间 *</span><input id="releaseDate" type="date" required /></label>
+        <label class="ui-form-item"><span class="ui-label">版本名 *</span><input id="versionName" type="text" maxlength="200" required /></label>
+      </div>
+      <div class="version-field-grid" id="versionFields"></div>
+      <p class="version-feedback" id="versionFeedback" role="status"></p>
+    </div>
+    <footer class="version-dialog-actions">
+      <button class="ui-btn" type="button" id="versionCancel">取消</button>
+      <button class="ui-btn ui-btn-primary" type="submit" id="versionSave">保存</button>
+    </footer>
+  </form>
+</dialog>
+
+<dialog class="ui-panel field-dialog" id="fieldDialog" aria-labelledby="fieldDialogTitle">
+  <header class="ui-card-head"><h2 id="fieldDialogTitle">管理字段</h2></header>
+  <form id="fieldForm">
+    <div class="ui-card-body version-form-body">
+      <label class="ui-form-item"><span class="ui-label">字段名称 *</span><input id="fieldLabel" type="text" maxlength="120" placeholder="如：License版本" required /></label>
+      <label class="ui-form-item"><span class="ui-label">字段标识 *</span><input id="fieldKey" type="text" maxlength="63" pattern="[a-z][a-z0-9_]*" placeholder="如：license_version" required /></label>
+      <div class="version-field-add"><button class="ui-btn ui-btn-primary" id="fieldSave" type="submit">新增字段</button></div>
+    </div>
+  </form>
+  <div class="ui-card-body version-field-management">
+    <h3>已有字段</h3>
+    <ul class="version-managed-fields" id="versionManagedFields"></ul>
+    <p class="version-feedback" id="fieldFeedback" role="status"></p>
+  </div>
+  <footer class="version-dialog-actions">
+    <button class="ui-btn" type="button" id="fieldCancel">关闭</button>
+  </footer>
+</dialog>
+
+<dialog class="ui-panel field-dialog" id="versionColumnDialog" aria-labelledby="versionColumnTitle">
+  <form id="versionColumnForm">
+    <header class="ui-card-head"><h2 id="versionColumnTitle">列筛选与排序</h2></header>
+    <div class="ui-card-body version-form-body">
+      <label class="ui-form-item">
+        <span class="ui-label">包含文字</span>
+        <input id="versionColumnFilter" type="search" maxlength="200" />
+      </label>
+      <div class="version-core-grid" id="versionDateFilters" hidden>
+        <label class="ui-form-item">
+          <span class="ui-label">年份</span>
+          <input id="versionDateYear" type="number" min="1" max="9999" step="1" placeholder="不限" />
+        </label>
+        <label class="ui-form-item">
+          <span class="ui-label">月份</span>
+          <select id="versionDateMonth">
+            <option value="">不限</option>
+            <option value="1">1 月</option><option value="2">2 月</option><option value="3">3 月</option>
+            <option value="4">4 月</option><option value="5">5 月</option><option value="6">6 月</option>
+            <option value="7">7 月</option><option value="8">8 月</option><option value="9">9 月</option>
+            <option value="10">10 月</option><option value="11">11 月</option><option value="12">12 月</option>
+          </select>
+        </label>
+      </div>
+      <label class="ui-form-item">
+        <span class="ui-label">排序</span>
+        <select id="versionColumnSort">
+          <option value="">不参与排序</option>
+          <option value="asc">升序</option>
+          <option value="desc">降序</option>
+        </select>
+      </label>
+    </div>
+    <footer class="version-dialog-actions">
+      <button class="ui-btn" type="button" id="versionColumnClear">清除此列</button>
+      <button class="ui-btn" type="button" id="versionColumnCancel">取消</button>
+      <button class="ui-btn ui-btn-primary" type="submit">应用</button>
+    </footer>
+  </form>
+</dialog>
+</body>
+</html>

@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package pucaibot.database_gateway.v1;
+
+import "common/v1/common.proto";
+import "data_center/v1/data_center.proto";
+
+service DatabaseGateway {
+  rpc CheckAll(pucaibot.common.v1.Empty) returns (pucaibot.common.v1.StoreStatus);
+  rpc Exec(pucaibot.common.v1.ExecRequest) returns (pucaibot.common.v1.ExecResponse);
+  rpc FtpPut(stream pucaibot.data_center.v1.FtpPutRequest) returns (pucaibot.data_center.v1.FtpObject);
+  rpc FtpGet(pucaibot.data_center.v1.FtpGetRequest) returns (stream pucaibot.common.v1.ByteChunk);
+  rpc FtpDelete(pucaibot.data_center.v1.FtpKey) returns (pucaibot.common.v1.Empty);
+  rpc ReplaceVectors(pucaibot.data_center.v1.ReplaceVectorsRequest) returns (pucaibot.data_center.v1.Count);
+  rpc SearchVectors(pucaibot.data_center.v1.VectorQuery) returns (pucaibot.data_center.v1.VectorHits);
+  rpc DeleteVectors(pucaibot.data_center.v1.DeleteVectorsRequest) returns (pucaibot.common.v1.Empty);
+}

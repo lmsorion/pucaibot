@@ -1,0 +1,78 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: agent-server
+  template:
+    metadata:
+      labels:
+        app: agent-server
+    spec:
+      terminationGracePeriodSeconds: 20
+      serviceAccountName: log-analysis-controller
+      securityContext:
+        fsGroup: 10001
+      volumes:
+        - name: analysis
+          persistentVolumeClaim:
+            claimName: log-analysis-data
+      containers:
+        - name: agent-server
+          image: pucaibot/agent-server:0.1.0
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-m", "pucaibot.services.agent.main"]
+          volumeMounts:
+            - name: analysis
+              mountPath: /analysis
+          envFrom:
+            - configMapRef:
+                name: pucaibot-common
+          env:
+            - name: REDIS_MODE
+              valueFrom:
+                configMapKeyRef:
+                  name: pucaibot-common
+                  key: REDIS_MODE
+            - name: REDIS_ADDRS
+              valueFrom:
+                configMapKeyRef:
+                  name: pucaibot-common
+                  key: REDIS_ADDRS
+            - name: REDIS_PASSWORD
+              valueFrom:
+                configMapKeyRef:
+                  name: pucaibot-common
+                  key: REDIS_PASSWORD
+          ports:
+            - name: grpc
+              containerPort: 50051
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 19090
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agent-server
+spec:
+  selector:
+    app: agent-server
+  ports:
+    - name: grpc
+      port: 50051
+      targetPort: 50051

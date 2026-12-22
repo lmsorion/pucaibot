@@ -1,0 +1,40 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: pucaibot
+resources:
+  - namespace.yaml
+  - config/common.yaml
+  - infra/redis.yaml
+  - infra/rabbitmq.yaml
+  - apps/has.yaml
+  - apps/frs.yaml
+  - apps/wsas.yaml
+  - apps/iam.yaml
+  - apps/agent-session.yaml
+  - apps/knowledge-server.yaml
+  - apps/toolpackage-server.yaml
+  - apps/onsite-server.yaml
+  - apps/puc-version-server.yaml
+  - apps/version-management-server.yaml
+  - apps/authorization-server.yaml
+  - apps/manuals-server.yaml
+  - apps/designs-server.yaml
+  - apps/protocols-server.yaml
+  - apps/sim-control.yaml
+  - apps/sim-worker.yaml
+  - apps/note-server.yaml
+  - apps/suggestion-server.yaml
+  - apps/agent-server.yaml
+  - apps/log-analysis.yaml
+  - apps/mcp-server.yaml
+  - apps/mcp-control-server.yaml
+  - apps/native-tools.yaml
+  - apps/memory-server.yaml
+  - apps/prompt-server.yaml
+  - apps/rag-server.yaml
+  - apps/deepdoc.yaml
+  - apps/function-tool-server.yaml
+  - apps/data-center.yaml
+  - apps/llm-gateway.yaml
+  - apps/database-gateway.yaml
+  - apps/pucaibot-web.yaml

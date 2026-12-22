@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<script src="/auth-boot.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PUC AI Bot - 小记</title>
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="icon" type="image/png" href="/favicon.png" />
+<link rel="stylesheet" href="/css/app.css" />
+<link rel="stylesheet" href="/css/shell.css" />
+<link rel="stylesheet" href="/css/admin.css" />
+<link rel="stylesheet" href="/css/notes.css" />
+</head>
+<body class="app-shell admin-page notes-page collection-page" data-nav="notes">
+<script src="/js/shell.js"></script>
+<main class="ui-page">
+  <header class="ui-page-heading">
+    <div>
+      <h1 class="ui-title">小记</h1>
+      <p class="ui-description">个人小记记碎片灵感与待办，全员可读、仅本人可改。Bot 小记是共享的 Markdown 文档，可以把个人小记合并进章节，再上传到知识库。</p>
+    </div>
+    <div class="ui-page-actions">
+      <span class="who" id="who"></span>
+    </div>
+  </header>
+
+  <div class="tabs ui-tabs" role="tablist" aria-label="小记类型">
+    <button class="tab ui-tab active" type="button" data-tab="personal" id="tabPersonal">个人小记</button>
+    <button class="tab ui-tab" type="button" data-tab="bot" id="tabBot">Bot 小记</button>
+  </div>
+
+  <div class="panel active" id="panelPersonal">
+    <div class="notes-layout">
+      <div class="sec ui-panel notes-compose">
+        <div class="h">新建个人小记</div>
+        <div class="b">
+          <input class="ui-field" type="text" id="pTitle" placeholder="标题（可选）" />
+          <textarea class="ui-field" id="pContent" placeholder="写下灵感、待办或碎片记录…"></textarea>
+          <div class="resize-hint">可拖动右下角调整编辑框高度</div>
+          <div class="notes-compose-actions">
+            <button class="ui-btn ui-btn-primary" type="button" id="pCreateBtn">保存</button>
+            <div class="msg" id="pMsg"></div>
+          </div>
+        </div>
+      </div>
+      <div class="sec ui-panel">
+        <div class="h">
+          <span>全部小记</span>
+          <div class="spacer"></div>
+          <button class="ui-btn" type="button" id="pMergeBtn" disabled>合并到 Bot 小记</button>
+          <button class="ui-btn" type="button" id="pRefreshBtn">刷新</button>
+        </div>
+        <div class="b">
+          <div class="filters">
+            <input type="text" id="pFilterOwner" placeholder="作者筛选" />
+            <input type="text" id="pFilterQ" placeholder="关键词" />
+            <select id="pFilterStatus">
+              <option value="">全部状态</option>
+              <option value="open">未合并</option>
+              <option value="merged">已合并</option>
+            </select>
+            <button class="ui-btn" type="button" id="pFilterBtn">筛选</button>
+          </div>
+          <div class="msg" id="pListMsg"></div>
+          <div id="pList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" id="panelBot">
+    <div class="bot-layout">
+      <div class="sec ui-panel">
+        <div class="h">
+          <span>文档列表</span>
+          <div class="spacer"></div>
+          <button class="ui-btn ui-btn-primary ui-btn-sm" type="button" id="bCreateBtn">新建</button>
+        </div>
+        <div class="b bot-list" id="bList"></div>
+      </div>
+      <div class="sec ui-panel">
+        <div class="h">
+          <span id="bEditorTitle">选择或新建 Bot 小记</span>
+          <div class="spacer"></div>
+          <button class="ui-btn ui-btn-primary" type="button" id="bSaveBtn" disabled>保存</button>
+          <button class="ui-btn" type="button" id="bUploadBtn" disabled>上传知识库</button>
+          <button class="ui-btn ui-btn-danger" type="button" id="bDeleteBtn" disabled>删除</button>
+        </div>
+        <div class="b">
+          <input class="ui-field" type="text" id="bTitle" placeholder="标题" disabled />
+          <div class="editor-grid">
+            <textarea class="ui-field" id="bContent" placeholder="Markdown，至少包含一个 ## 章节" disabled></textarea>
+            <div class="preview" id="bPreview"><div class="empty">预览区</div></div>
+          </div>
+          <div class="chapters" id="bChapters"></div>
+          <div class="msg" id="bMsg"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="modal-mask" id="createBotModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="createBotModalTitle">
+    <h3 id="createBotModalTitle">新建 Bot 小记</h3>
+    <div class="field">
+      <label for="createBotTitle">标题</label>
+      <input class="ui-field" type="text" id="createBotTitle" placeholder="例如：K8S运维、共享知识" />
+    </div>
+    <div class="msg" id="createBotMsg"></div>
+    <div class="acts">
+      <button class="ui-btn" type="button" id="createBotCancel">取消</button>
+      <button class="ui-btn ui-btn-primary" type="button" id="createBotConfirm">创建</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="mergeModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mergeModalTitle">
+    <h3 id="mergeModalTitle">合并到 Bot 小记</h3>
+    <div class="field">
+      <label for="mergeBotSelect">目标 Bot 小记</label>
+      <select class="ui-field" id="mergeBotSelect"></select>
+    </div>
+    <div class="field">
+      <label for="mergeChapterSelect">目标章节（##）</label>
+      <select class="ui-field" id="mergeChapterSelect"></select>
+    </div>
+    <div class="msg" id="mergeMsg"></div>
+    <div class="acts">
+      <button class="ui-btn" type="button" id="mergeCancel">取消</button>
+      <button class="ui-btn ui-btn-primary" type="button" id="mergeConfirm">确认合并</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="uploadModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="uploadModalTitle">
+    <h3 id="uploadModalTitle">上传到知识库</h3>
+    <div class="field">
+      <label for="uploadPurpose">用途提示词（必填）</label>
+      <textarea class="ui-field" id="uploadPurpose" placeholder="说明这篇 Bot 小记在知识库中的用途…"></textarea>
+    </div>
+    <div class="field">
+      <label for="uploadDup">同名处理</label>
+      <select class="ui-field" id="uploadDup">
+        <option value="replace">覆盖</option>
+        <option value="reject">拒绝</option>
+        <option value="keep">保留双方</option>
+      </select>
+    </div>
+    <div class="msg" id="uploadMsg"></div>
+    <div class="acts">
+      <button class="ui-btn" type="button" id="uploadCancel">取消</button>
+      <button class="ui-btn ui-btn-primary" type="button" id="uploadConfirm">上传</button>
+    </div>
+  </div>
+</div>
+
+<script src="/marked.min.js"></script>
+<script src="/purify.min.js"></script>
+<script src="notes.js"></script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: protocols-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: protocols-server}
+  template:
+    metadata:
+      labels: {app: protocols-server}
+    spec:
+      containers:
+        - name: protocols-server
+          image: pucaibot/protocols-server:0.1.0
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-m", "pucaibot.services.protocols.main"]
+          envFrom:
+            - configMapRef: {name: pucaibot-common}
+          env:
+            - name: LEGACY_AIBOT_CONFIG
+              value: /etc/legacy-aibot/config.toml
+            - name: PROTOCOLS_DB
+              value: /data/protocols.sqlite3
+          volumeMounts:
+            - name: legacy-aibot-config
+              mountPath: /etc/legacy-aibot
+              readOnly: true
+            - name: protocols-data
+              mountPath: /data
+          ports:
+            - {name: http, containerPort: 8088}
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 5
+            timeoutSeconds: 2
+          resources:
+            requests: {cpu: 25m, memory: 64Mi}
+            limits: {cpu: 500m, memory: 512Mi}
+      volumes:
+        - name: legacy-aibot-config
+          hostPath: {path: /opt/pucaibot/config, type: Directory}
+        - name: protocols-data
+          hostPath: {path: /opt/pucaibot/protocols-data, type: DirectoryOrCreate}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: protocols-server
+spec:
+  selector: {app: protocols-server}
+  ports:
+    - {name: http, port: 8088, targetPort: http}

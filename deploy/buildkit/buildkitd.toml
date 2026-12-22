@@ -1,0 +1,10 @@
+# author:AI_orion 只启用 containerd 的 k8s.io，镜像直接给本机 K8s 使用
+root = "/var/lib/buildkit-k8s.io"
+
+[worker.oci]
+  enabled = false
+
+[worker.containerd]
+  enabled = true
+  namespace = "k8s.io"
+  address = "/run/containerd/containerd.sock"

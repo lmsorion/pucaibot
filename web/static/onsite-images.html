@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<script src="/auth-boot.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PUC AI Bot - 镜像管理</title>
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="icon" type="image/png" href="/favicon.png" />
+<link rel="stylesheet" href="/css/app.css" />
+<link rel="stylesheet" href="/css/shell.css" />
+<link rel="stylesheet" href="/css/image-library.css" />
+<link rel="stylesheet" href="/css/onsite-images.css" />
+</head>
+<body class="app-shell" data-nav="onsite-images">
+<script src="/js/shell.js"></script>
+<main class="ui-page images-page">
+  <header class="ui-page-heading">
+    <div>
+      <h1 class="ui-title">镜像管理</h1>
+      <p class="ui-description">上传带说明和标签的镜像包，或按说明、标签和操作时间检索已上传的镜像。</p>
+      <p class="storage-note" id="storageHint" aria-live="polite">存储状态加载中…</p>
+    </div>
+    <div class="page-tabs ui-tabs" role="tablist">
+      <button class="page-tab ui-tab on" type="button" data-tab="upload" id="tabUpload">上传镜像</button>
+      <button class="page-tab ui-tab" type="button" data-tab="search" id="tabSearch">镜像检索</button>
+    </div>
+  </header>
+
+  <div class="tab-pane on" id="paneUpload" data-pane="upload">
+    <div class="upload-layout">
+      <section class="ui-panel">
+        <div class="ui-card-head"><h2>说明与标签</h2><span class="hint">同一份说明会套到本次上传的每个文件</span></div>
+        <div class="ui-card-body">
+          <div class="form">
+            <div class="f">
+              <label for="noteOpTime">操作时间</label>
+              <input id="noteOpTime" type="datetime-local" title="不选则使用上传时的当前时间" />
+              <span class="help">不选则按上传时刻写入，也可以选历史时间。</span>
+            </div>
+            <div class="f">
+              <label for="noteDesc">描述</label>
+              <textarea id="noteDesc" placeholder="问题点、替换原因、适用场景等"></textarea>
+            </div>
+            <div class="f">
+              <span class="ui-label">标签</span>
+              <div class="tag-editor" id="noteTagPicker">
+                <div class="tag-hint"><strong>项目、现场版本、服务、业务为必选</strong>，其中项目、现场版本可多选；操作人按当前登录账号自动写入。点箭头打开下拉后可搜索，也可直接输入；没有的选项点「创建」或按回车会写入选项库。类型名右侧的 × 从选项库删除该类型，芯片上的 × 只取消本次选择。</div>
+                <div class="tag-pick-grid" data-rows></div>
+                <div class="tag-foot">
+                  <div class="tag-add tag-add-type">
+                    <input data-new-type type="text" placeholder="新类型，如 问题" autocomplete="off" />
+                    <button class="btn" type="button" data-add-type>新增类型</button>
+                  </div>
+                  <div class="tag-suggest" data-suggest></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="ui-panel upload-files">
+        <div class="ui-card-head"><h2>镜像文件</h2></div>
+        <div class="ui-card-body">
+          <div class="drop" id="dropZone">
+            <span id="dropLabel">拖拽或点击选择镜像包</span>
+            <span class="hint">支持 zip / tar.gz / tgz / tar / iso</span>
+            <input type="file" id="fileInput" multiple accept=".zip,.tgz,.tar,.gz,.iso,application/zip,application/x-tar,application/x-gzip" style="display:none"/>
+          </div>
+          <div class="pending" id="pendingBox" hidden>
+            <div id="pendingList"></div>
+          </div>
+          <div class="actions">
+            <button class="btn" type="button" id="clearPending" disabled>清空待传</button>
+            <button class="btn primary" type="button" id="uploadBtn" disabled>确认上传</button>
+          </div>
+          <div class="bar ui-progress" id="progBar"><i id="progFill"></i></div>
+          <div class="msg" id="uploadMsg"></div>
+          <details class="filter-help" open>
+            <summary>上传说明</summary>
+            <p class="hint">先选文件、填好说明，再点「确认上传」。上传后时间、描述、标签会留在表单里，可继续选文件：说明不变则追加到同一条，改了描述或标签会新开一条。</p>
+            <p class="hint">同名文件会提示并建议改名（后缀不变），也可以在待传列表里直接修改文件名。</p>
+          </details>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="tab-pane" id="paneSearch" data-pane="search">
+    <section class="ui-panel">
+      <div class="img-filters">
+        <div class="filters">
+          <input id="imgFilter" type="search" placeholder="按说明、服务名或文件名检索" aria-label="说明检索" autocomplete="off" />
+          <button class="btn primary" type="button" id="imgSearchBtn">检索</button>
+          <button class="btn" type="button" id="imgExportBtn" title="按当前说明、时间和标签筛选导出全部结果，不限当前页">导出 Excel</button>
+        </div>
+        <div class="filters dates">
+          <span class="lab">操作时间</span>
+          <input id="imgDateFrom" type="date" title="开始日期，可空" />
+          <span class="sep">至</span>
+          <input id="imgDateTo" type="date" title="结束日期，可空" />
+          <span class="hint date-hint">可不填；只填一端表示该日之后或之前</span>
+        </div>
+        <div class="filter-cols">
+          <div class="tag-filter">
+            <span class="lab">标签检索</span>
+            <div class="tag-filter-selects">
+              <div id="imgFieldSelects" class="tag-filter-builder tag-filter-group">
+                <label class="tag-filter-item"><span>类型</span><select id="imgFilterKind" aria-label="标签类型"></select></label>
+                <label class="tag-filter-item"><span>取值</span>
+                  <div class="combo" id="imgFilterValCombo" data-filter-combo>
+                    <input id="imgFilterVal" type="text" placeholder="请先选择类型" autocomplete="off" aria-label="标签取值" disabled />
+                    <button type="button" class="combo-caret" tabindex="-1" data-combo-caret aria-label="打开选项"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></button>
+                  </div>
+                </label>
+                <button class="btn" type="button" id="imgFilterAdd">加入</button>
+              </div>
+            </div>
+            <div class="tag-filter-chips" id="imgTagSelects"></div>
+          </div>
+          <div class="tag-filter sort-filter" id="imgSortBar">
+            <span class="lab">结果排序</span>
+            <div class="tag-filter-selects">
+              <div class="tag-filter-builder">
+                <label class="tag-filter-item"><span>字段</span><select id="imgSortField" aria-label="排序字段"></select></label>
+                <button class="btn" type="button" id="imgSortAdd">加入</button>
+              </div>
+            </div>
+            <div class="tag-filter-chips" id="imgSortChips"></div>
+          </div>
+        </div>
+        <details class="filter-help">
+          <summary>筛选、排序与批量操作说明</summary>
+          <p class="hint">标签检索：从已有选项选类型和取值后点加入。「操作人」在类型列表最前，可按工号或姓名筛。点开取值下拉后可搜索选项。都可不选。与说明同时使用时为「与」。导出 Excel 按当前筛选导出全部结果，不限当前页。</p>
+          <p class="hint">结果排序：默认按操作时间从新到旧。加入字段后按加入顺序把同类挨在一起（服务按包名归到具体服务），同一类内再按操作时间从新到旧。芯片 × 去掉该级。列表翻页、导出 Excel、打包下载使用同一顺序。</p>
+          <p class="hint">批量操作：全选当前筛选下的全部页，不只本页。打包下载按勾选。每个压缩包最多 30 个镜像，超出自动拆成多个包后一次下载。大文件由浏览器下载栏保存，支持暂停后续传；完成后可点「重新下载」。删除一次最多 30 个。</p>
+        </details>
+      </div>
+      <div class="batch-bar" id="imgBatchBar">
+        <label class="pick-all"><input type="checkbox" id="imgSelectPage" /> 全选</label>
+        <span class="count" id="imgBatchCount">已选 0</span>
+        <span class="img-meta" id="imgMeta">加载中…</span>
+        <span class="spacer"></span>
+        <button class="btn sm" type="button" id="imgBatchClear" disabled>清空选择</button>
+        <button class="btn sm primary" type="button" id="imgBatchDl" disabled>打包下载</button>
+        <button class="btn sm" type="button" data-pack-retry hidden>重新下载</button>
+        <button class="btn sm danger" type="button" id="imgBatchDel" disabled>批量删除</button>
+        <span class="msg" id="imgBatchMsg"></span>
+        <div class="pack-progress" id="imgPackProgress" data-pack-progress>
+          <div class="pack-progress-track"><i id="imgPackFill" data-pack-fill></i></div>
+          <span class="pack-progress-pct" id="imgPackPct" data-pack-pct>0%</span>
+        </div>
+      </div>
+      <div class="ui-card-body">
+        <div class="msg" id="replaceMsg"></div>
+        <div class="bar ui-progress" id="replaceBar"><i id="replaceFill"></i></div>
+        <div class="search-busy" id="imgSearchBusy" hidden>
+          <i class="search-spin" aria-hidden="true"></i>
+          <span id="imgSearchBusyText">正在检索…</span>
+        </div>
+        <div class="glist" id="imgList"><div class="ui-empty">加载中…</div></div>
+        <div id="imgPager"></div>
+        <input type="file" id="replaceInput" accept=".zip,.tgz,.tar,.gz,.iso,application/zip,application/x-tar,application/x-gzip" style="display:none"/>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div class="upload-toast" id="uploadToast" role="status" aria-live="polite" aria-atomic="true" hidden>
+  <span class="upload-toast-icon" aria-hidden="true">✓</span>
+  <div class="upload-toast-copy">
+    <strong id="uploadToastTitle">上传成功</strong>
+    <span id="uploadToastText"></span>
+  </div>
+  <button class="upload-toast-close" type="button" id="uploadToastClose" aria-label="关闭上传提示">×</button>
+</div>
+
+<div class="modal-bg" id="noteModal">
+  <div class="modal note-modal" role="dialog" aria-modal="true" aria-labelledby="noteModalTitle">
+    <h3 id="noteModalTitle">修改说明</h3>
+    <p class="note-modal-name" id="noteModalName"></p>
+    <div class="form">
+      <div class="f">
+        <label for="editOpTime">操作时间</label>
+        <input id="editOpTime" type="datetime-local" title="可改成历史时间" />
+      </div>
+      <div class="f">
+        <label for="editDesc">描述</label>
+        <textarea id="editDesc" rows="4" placeholder="问题点、替换原因、适用场景等"></textarea>
+      </div>
+      <div class="f">
+        <span class="ui-label">标签</span>
+        <div class="tag-editor" id="editTagPicker">
+          <div class="tag-hint">点箭头打开下拉后可搜索；项目、现场版本可多选。类型名右侧的 × 从选项库删除，芯片上的 × 只取消本次选择。</div>
+          <div class="tag-pick-grid" data-rows></div>
+          <div class="tag-foot">
+            <div class="tag-add tag-add-type">
+              <input data-new-type type="text" placeholder="新类型，如 问题" autocomplete="off" />
+              <button class="btn" type="button" data-add-type>新增类型</button>
+            </div>
+            <div class="tag-suggest" data-suggest></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="msg" id="noteModalMsg"></div>
+    <div class="ops">
+      <button class="btn" type="button" id="noteCancel">取消</button>
+      <button class="btn primary" type="button" id="noteSave">保存并入库</button>
+    </div>
+  </div>
+</div>
+
+<div class="pack-toast" id="imgPackToast">
+  <div class="pack-toast-head">
+    <strong data-pack-toast-title>正在打包</strong>
+    <span class="pack-toast-msg" data-pack-toast-msg></span>
+    <button class="btn sm" type="button" id="imgPackRetry" data-pack-retry hidden>重新下载</button>
+    <button class="pack-toast-close" type="button" id="imgPackToastClose" aria-label="关闭">×</button>
+  </div>
+  <div class="pack-progress on" data-pack-progress>
+    <div class="pack-progress-track"><i data-pack-fill></i></div>
+    <span class="pack-progress-pct" data-pack-pct>0%</span>
+  </div>
+</div>
+<script src="/pagination.js?v=onsite-batch-del-v1"></script>
+<script src="/frs-file.js?v=frs-v1"></script>
+<script src="/onsite-images.js?v=upload-toast-v1"></script>
+</body>
+</html>

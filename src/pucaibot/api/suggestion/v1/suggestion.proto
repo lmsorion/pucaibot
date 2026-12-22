@@ -1,0 +1,10 @@
+syntax = "proto3";
+package pucaibot.suggestion.v1;
+import "common/v1/common.proto";
+service Suggestion {
+  rpc List(pucaibot.common.v1.Empty) returns (Json);
+  rpc Create(Json) returns (Json);
+  rpc Update(Json) returns (Json);
+  rpc Delete(pucaibot.common.v1.IdRequest) returns (Json);
+}
+message Json { string payload = 1; }

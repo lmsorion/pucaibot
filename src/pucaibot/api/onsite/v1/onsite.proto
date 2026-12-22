@@ -1,0 +1,36 @@
+syntax = "proto3";
+package pucaibot.onsite.v1;
+import "common/v1/common.proto";
+
+service Onsite {
+  rpc ListImages(Json) returns (Json);
+  rpc ListFilenames(Json) returns (Json);
+  rpc CreateImage(stream CreateImageRequest) returns (Json);
+  rpc UpdateImage(Json) returns (Json);
+  rpc UpdateCatalog(Json) returns (Json);
+  rpc GetImageFile(FileRequest) returns (stream pucaibot.common.v1.ByteChunk);
+  rpc StartPack(Json) returns (Json);
+  rpc GetPack(pucaibot.common.v1.IdRequest) returns (Json);
+  rpc GetPackFile(pucaibot.common.v1.IdRequest) returns (stream pucaibot.common.v1.ByteChunk);
+  rpc Export(Json) returns (stream pucaibot.common.v1.ByteChunk);
+  rpc DeleteImage(NameRequest) returns (Json);
+  rpc DeleteImages(Json) returns (Json);
+  rpc Reindex(pucaibot.common.v1.Empty) returns (Json);
+  rpc Search(Json) returns (Json);
+  rpc GetImages(Json) returns (Json);
+  rpc PrepareImageDownload(Json) returns (Json);
+  rpc PrepareImageUpload(Json) returns (Json);
+  rpc ImageUploadStatus(Json) returns (Json);
+  rpc CommitImageUpload(Json) returns (Json);
+  rpc PrepareExport(Json) returns (Json);
+}
+message Json { string payload = 1; }
+message ImageNote { string payload = 1; }
+message CreateImageRequest {
+  oneof part {
+    ImageNote note = 1;
+    pucaibot.common.v1.FileChunk chunk = 2;
+  }
+}
+message FileRequest { string name = 1; int64 range_start = 2; int64 range_end = 3; }
+message NameRequest { string name = 1; }

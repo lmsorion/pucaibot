@@ -1,0 +1,44 @@
+# Copy to common.yaml and set local credentials before deploying. Never commit common.yaml.
+apiVersion: v1
+data:
+  IAM_JENKINS_ADMINS: '210744436'
+  IAM_ORION_PASSWORD: CHANGE_ME_IAM_ORION_PASSWORD
+  JENKINS_ENABLED: 'true'
+  JENKINS_FOLDER: PUC_MICRO
+  JENKINS_TIMEOUT_SECONDS: '20'
+  JENKINS_URL: http://192.168.59.247:8080
+  PUBLIC_HOST: 10.161.42.169
+  PUCAIBOT_DEEPDOC_ADDR: deepdoc:50051
+  PUCAIBOT_SIM_WORKER_ADDR: 10.161.42.169:18091
+  PUC_VERSION_SSH_PASSWORD: CHANGE_ME_PUC_VERSION_SSH_PASSWORD
+  PUC_VERSION_SSH_USER: root
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_PASSWORD: CHANGE_ME_RABBITMQ_PASSWORD
+  RABBITMQ_PORT: '5672'
+  RABBITMQ_URL: amqp://pucaibot:CHANGE_ME_RABBITMQ_PASSWORD@rabbitmq:5672/
+  RABBITMQ_USER: pucaibot
+  RABBITMQ_VHOST: /
+  REDIS_ADDRS: 10.161.42.169:6379,10.161.42.169:6380,10.161.42.169:6381,10.161.42.169:6382,10.161.42.169:6383,10.161.42.169:6384
+  REDIS_MODE: cluster
+  REDIS_PASSWORD: CHANGE_ME_REDIS_PASSWORD
+  SIM_TOOLS_DIR: /opt/sim/tools
+  SIM_TOOLS_JSON: '[{"id":"shjw_gps","name":"山海经纬 GPS 模拟","summary":"按山海经纬 2.0/2.2
+    组 UDP 定位包，周期发给 3rdgps","exclusive":false,"max_per_user":1},
+    {"id":"smartbadge_recording","name":"智能工牌录音推送","summary":"模拟设备直传录音，上传 MP3 到智能工牌网关的 /recvRecording","exclusive":false,"max_per_user":1},
+    {"id":"fcr1400_device","name":"1400 设备图传模拟","summary":"注册、心跳及人脸/车牌图传压测；输出第一跳结果与抓拍 ID","exclusive":false,"max_per_user":1},
+    {"id":"fcr1400_viewer","name":"1400 视图库接收模拟","summary":"接收订阅通知，统计人脸、车牌、图片和重复 ID","exclusive":false,"max_per_user":1},
+    {"id":"bd_serial","name":"北斗对接模拟","summary":"模拟北斗终端连接
+    serialdata，上发短信、PWI 和原始语句，并收回下行","exclusive":false,"max_per_user":1},{"id":"ims_drone","name":"IMS
+    无人机上报","summary":"模拟 IMS 平台：SIP 注册应答，WebSocket /frsws 周期上报无人机位置","exclusive":false,"max_per_user":1},{"id":"cdrail_alias","name":"成都铁路别名","summary":"模拟
+    3rddata 设备别名服务：登录、设备列表、单设备别名","exclusive":false,"max_per_user":1},{"id":"pgis_parse","name":"山海经纬
+    PGIS 抓包解析","summary":"解析 pcap/pcapng 或十六进制里的山海经纬定位包","exclusive":false,"max_per_user":1},{"id":"cctcq_parse","name":"北斗
+    CCTCQ 解析","summary":"解析 serialdata 下发的 CCTCQ 短信","exclusive":false,"max_per_user":1},{"id":"dfgx_recv","name":"东方国信接收","summary":"监听
+    TCP，解析东方国信 GPS XML","exclusive":false,"max_per_user":1},{"id":"kafka_broker","name":"Kafka
+    broker","summary":"明文 Kafka 服务端，打印 Produce 的消息","exclusive":false,"max_per_user":1},{"id":"mqtt_broker","name":"MQTT
+    服务端","summary":"明文 MQTT 3.1.1 服务端，打印并转发消息","exclusive":false,"max_per_user":1},{"id":"hk_mqtt_alarm","name":"海康
+    MQTT 告警","summary":"模拟海康人脸/车牌布控预警 MQTT，并提供抓拍/底库图 HTTP，供 FCR FakeDataMake 拉图。全库同时只允许一路。","exclusive":true,"max_per_user":1},{"id":"rest_api_sim","name":"PUC
+    REST 触发","summary":"网页登录 PUC REST，代发查询、短信和呼叫。浏览器只连本工具。","exclusive":false,"max_per_user":1},{"id":"bd_serial_smc","name":"北斗民用短报文","summary":"模拟北斗
+    SMC 中心与应用平台，网页收发短报文","exclusive":false,"max_per_user":1},{"id":"mrps_client","name":"MRPS 录音与短信","summary":"连接 MRPS：登录、呼叫与短信查询、录音下载和回放","exclusive":false,"max_per_user":1},{"id":"mrpsproxy","name":"mrpsproxy","summary":"全局 REST 会话统一测试 MRPS 配置、记录报表、录音回放和下载","exclusive":false,"max_per_user":1},{"id":"puc_rabbitmq","name":"puc_rabbitmq模拟工具","summary":"连接 PUC RabbitMQ，检测巡检 IP 连通性，自定义消息发送，不同用户各自开启独立模拟源","exclusive":false,"max_per_user":1}]'
+kind: ConfigMap
+metadata:
+  name: pucaibot-common

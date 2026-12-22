@@ -1,0 +1,7 @@
+syntax = "proto3";
+package pucaibot.prompt.v1;
+import "common/v1/common.proto";
+service Prompt {
+  rpc Render(Json) returns (Json);
+}
+message Json { string payload = 1; }

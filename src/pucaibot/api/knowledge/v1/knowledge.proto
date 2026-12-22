@@ -1,0 +1,52 @@
+syntax = "proto3";
+package pucaibot.knowledge.v1;
+import "common/v1/common.proto";
+
+service Knowledge {
+  rpc ListDocuments(ListDocumentsRequest) returns (Json);
+  rpc GetDocument(pucaibot.common.v1.IdRequest) returns (Json);
+  rpc PrepareDownload(Json) returns (Json);
+  rpc PrepareUpload(Json) returns (Json);
+  rpc UploadStatus(Json) returns (Json);
+  rpc CommitUpload(Json) returns (Json);
+  rpc CreateDocument(stream CreateDocumentRequest) returns (Json);
+  rpc GeneratePurpose(stream CreateDocumentRequest) returns (Json);
+  rpc RegeneratePurpose(pucaibot.common.v1.IdRequest) returns (Json);
+  rpc UpdateDocument(Json) returns (Json);
+  rpc SetAudit(Json) returns (Json);
+  rpc DeleteDocument(pucaibot.common.v1.IdRequest) returns (Json);
+  rpc GetPreview(pucaibot.common.v1.IdRequest) returns (stream pucaibot.common.v1.ByteChunk);
+  rpc GetSiteFile(SiteFileRequest) returns (stream pucaibot.common.v1.ByteChunk);
+  rpc GetFile(pucaibot.common.v1.IdRequest) returns (stream pucaibot.common.v1.ByteChunk);
+  rpc GetMedia(MediaRequest) returns (stream pucaibot.common.v1.ByteChunk);
+  rpc ListTags(pucaibot.common.v1.Empty) returns (Json);
+  rpc CreateTag(pucaibot.common.v1.NameRequest) returns (Json);
+  rpc DeleteTag(pucaibot.common.v1.IdRequest) returns (Json);
+  rpc Search(SearchRequest) returns (Json);
+}
+message Json { string payload = 1; }
+message ListDocumentsRequest {
+  string filename = 1;
+  string uploader = 2;
+  string kind = 3;
+  int32 page = 4;
+  int32 page_size = 5;
+  string sim_tool_id = 6;
+}
+message CreateMeta {
+  string filename = 1;
+  string kind = 2;
+  string purpose_prompt = 3;
+  repeated string tag_ids = 4;
+  string on_duplicate = 5;
+  repeated string aliases = 6;
+}
+message CreateDocumentRequest {
+  oneof part {
+    CreateMeta meta = 1;
+    pucaibot.common.v1.FileChunk chunk = 2;
+  }
+}
+message SiteFileRequest { string id = 1; string path = 2; bool download = 3; }
+message MediaRequest { string path = 1; }
+message SearchRequest { string query = 1; int32 top_k = 2; string kind = 3; }

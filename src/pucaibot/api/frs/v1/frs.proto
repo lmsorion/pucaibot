@@ -1,0 +1,43 @@
+syntax = "proto3";
+package pucaibot.frs.v1;
+import "common/v1/common.proto";
+
+service Frs {
+  rpc PrepareDownload(PrepareDownloadRequest) returns (FileTicket);
+  rpc Stage(stream StageRequest) returns (FileTicket);
+  rpc AllowUpload(AllowUploadRequest) returns (pucaibot.common.v1.Empty);
+  rpc PutObject(PutObjectRequest) returns (pucaibot.common.v1.Empty);
+  rpc DeleteMonitorPackage(MonitorPackageRequest) returns (pucaibot.common.v1.Empty);
+  rpc DeleteManualFiles(ManualFilesRequest) returns (pucaibot.common.v1.Empty);
+  rpc Pull(PullRequest) returns (stream pucaibot.common.v1.ByteChunk);
+}
+
+message PrepareDownloadRequest {
+  string user_id = 1;
+  string guid = 2;
+  string ftp_key = 3;
+  string filename = 4;
+}
+message FileTicket {
+  string file_id = 1;
+  string filename = 2;
+  string guid = 3;
+}
+message StageMeta {
+  string user_id = 1;
+  string guid = 2;
+  string filename = 3;
+  string ftp_key = 4;
+}
+message StageRequest {
+  oneof part {
+    StageMeta meta = 1;
+    pucaibot.common.v1.FileChunk chunk = 2;
+  }
+}
+message AllowUploadRequest { string guid = 1; }
+message PutObjectRequest { string ftp_key = 1; bytes data = 2; }
+message PullRequest { string ftp_key = 1; }
+
+message MonitorPackageRequest { string package_id = 1; }
+message ManualFilesRequest { string manual_id = 1; repeated string keys = 2; }
