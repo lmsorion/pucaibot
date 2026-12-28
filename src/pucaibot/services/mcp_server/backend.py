@@ -30,6 +30,12 @@ DEFAULT_READONLY_TOOLS = frozenset({
     "knowledge_search",
     "protocols_search",
     "notes_list",
+    "sim_list_tools",
+    "sim_list_sessions",
+    "sim_start_session",
+    "sim_stop_session",
+    "sim_inspect_tools",
+    "sim_call_tool",
 })
 
 
@@ -52,18 +58,21 @@ class ToolBackend:
             "X-Pucaibot-Role": _header_value(identity.get("role", "user")),
         }
 
-    def tools(self, identity: dict[str, Any]) -> dict[str, Any]:
-        items: list[dict[str, Any]] = [dict(WHOAMI_TOOL)]
+    def tools(self, identity: dict[str, Any], *, include_sim: bool = True) -> dict[str, Any]:
+        items: list[dict[str, Any]] = [{**WHOAMI_TOOL, "source": "platform", "category": "platform", "server": "native"}]
+        active_sim_sessions: list[dict[str, Any]] = []
         if self.base_url:
             try:
                 response = httpx.get(
                     self.base_url + "/internal/tools",
+                    params={"include_sim": "true" if include_sim else "false"},
                     headers=self._headers(identity),
                     timeout=min(self.timeout, 10.0),
                 )
                 response.raise_for_status()
                 data = response.json()
                 raw_items = data.get("items") or data.get("tools") or []
+                active_sim_sessions = data.get("active_sim_sessions") or []
                 seen = {WHOAMI_TOOL["name"]}
                 for item in raw_items:
                     if not isinstance(item, dict):
@@ -72,16 +81,24 @@ class ToolBackend:
                     if not name or name in seen:
                         continue
                     seen.add(name)
-                    items.append({
+                    entry: dict[str, Any] = {
                         "name": name,
                         "description": str(item.get("description") or ""),
                         "inputSchema": item.get("inputSchema") or item.get("parameters") or {"type": "object", "properties": {}},
                         "default_allow": bool(item.get("default_allow", name in DEFAULT_READONLY_TOOLS)),
                         "server": str(item.get("server") or "native"),
-                    })
+                        "source": str(item.get("source") or "platform"),
+                        "category": str(item.get("category") or ("sim_control" if name.startswith("sim_") else "platform")),
+                    }
+                    if item.get("sim_tool_id"):
+                        entry["sim_tool_id"] = str(item["sim_tool_id"])
+                        entry["sim_tool_name"] = str(item.get("sim_tool_name") or item["sim_tool_id"])
+                        entry["sim_session_id"] = str(item.get("sim_session_id") or "")
+                        entry["sim_session_ids"] = list(item.get("sim_session_ids") or [])
+                    items.append(entry)
             except Exception as exc:
                 _log.warning("native-tools /internal/tools fetch failed: %s", exc)
-        return {"items": items, "tools": items}
+        return {"items": items, "tools": items, "active_sim_sessions": active_sim_sessions}
 
     def is_default_allowed(self, tool_name: str, tools_list: list[dict[str, Any]] | None = None) -> bool:
         if tool_name in DEFAULT_READONLY_TOOLS:

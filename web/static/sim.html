@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" href="/favicon.png" />
 <link rel="stylesheet" href="/css/app.css" />
 <link rel="stylesheet" href="/css/shell.css" />
-<link rel="stylesheet" href="/css/sim.css" />
+<link rel="stylesheet" href="/css/sim.css?v=sim-mcp-v2" />
 </head>
 <body class="app-shell sim-workspace" data-nav="sim">
 <script src="/js/shell.js"></script>
@@ -58,7 +58,8 @@
     <div class="stage" style="display:none">
       <div class="stage-bar" id="stageBar"></div>
       <div class="stage-wait" id="stageWait"><span class="spin"></span><span>正在打开模拟界面</span></div>
-      <iframe id="simFrame" title="模拟工具操作界面" style="display:none"></iframe>
+      <iframe id="simFrame" title="模拟工具操作界面" allow="autoplay; microphone; clipboard-write" style="display:none"></iframe>
+      <div class="sim-mcp-panel" id="simMcpPanel" hidden></div>
       <div class="empty" id="simEmpty">点击「开启我的实例」后，操作界面会显示在这里。</div>
     </div>
   </div>
@@ -74,6 +75,6 @@
   </div>
 </div>
 <script src="/frs-file.js?v=frs-download-v1"></script>
-<script src="/sim.js?v=sim-permissions-v1"></script>
+<script src="/sim.js?v=sim-mcp-v2"></script>
 </body>
 </html>

@@ -1,9 +1,11 @@
 """Public MCP Server (/mcp) and MCP Control Plane API (/api/mcp/*, /api/admin/mcp/*)."""
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import secrets
+import threading
 from datetime import datetime
 from typing import Any
 
@@ -20,9 +22,82 @@ from .backend import ToolBackend
 from .client_probe import parse_mcp_json_import, probe_mcp_server
 from .store import Store
 
-app = FastAPI(title="pucaibot-mcp-server", version="2.0.0")
+app = FastAPI(title="pucaibot-mcp-server", version="2.1.0")
 store = Store()
 backend = ToolBackend()
+_SSE_LOCK = threading.Lock()
+_SSE_SUBSCRIBERS: dict[str, set[tuple[asyncio.AbstractEventLoop, asyncio.Queue[dict[str, Any]]]]] = {}
+_SSE_INITIAL_SYNC_DELAY = float(os.getenv("MCP_SSE_INITIAL_SYNC_DELAY", "0.35"))
+_SSE_KEEPALIVE_INTERVAL = float(os.getenv("MCP_SSE_KEEPALIVE_INTERVAL", "15.0"))
+_TOOLS_LIST_CHANGED_NOTIF = {"jsonrpc": "2.0", "method": "notifications/tools/list_changed"}
+
+
+def _notify_tools_list_changed(user_id: str) -> int:
+    """Broadcast MCP notifications/tools/list_changed to active SSE streams of this user."""
+    uid = str(user_id or "").strip()
+    if not uid:
+        return 0
+    with _SSE_LOCK:
+        subs = list(_SSE_SUBSCRIBERS.get(uid) or ())
+    if not subs:
+        return 0
+    sent = 0
+    for loop, q in subs:
+        try:
+            loop.call_soon_threadsafe(q.put_nowait, _TOOLS_LIST_CHANGED_NOTIF)
+            sent += 1
+        except Exception:
+            pass
+    return sent
+
+
+def _visible_tools_for_identity(r: dict[str, Any]) -> list[dict[str, Any]]:
+    """Compute the exact tools list currently visible to this user via /mcp."""
+    prefs = store.get_user_prefs(r["user_id"])
+    auto_mount = bool(prefs.get("auto_mount_sim_tools", True))
+    disabled_sims = set(prefs.get("disabled_sim_tools") or [])
+    disabled_funcs = set(prefs.get("disabled_functions") or [])
+    result = backend.tools(r, include_sim=auto_mount)
+    raw_items = result.get("items") or result.get("tools") or []
+    perm_map = store.permissions_map(r["user_id"])
+    visible: list[dict[str, Any]] = []
+    for x in raw_items:
+        name = x["name"]
+        if name in disabled_funcs:
+            continue
+        if x.get("source") == "sim":
+            if not auto_mount or str(x.get("sim_tool_id") or "") in disabled_sims:
+                continue
+        if not store.resolve_permission(
+            perm_map,
+            name,
+            role=r["role"],
+            default_allow=backend.is_default_allowed(name, raw_items),
+        ):
+            continue
+        visible.append({
+            "name": name,
+            "description": x.get("description", ""),
+            "inputSchema": x.get("inputSchema") or x.get("parameters") or {"type": "object", "properties": {}},
+        })
+    return visible
+
+
+def _visible_tools_signature(r: dict[str, Any]) -> tuple[str, ...] | None:
+    try:
+        return tuple(t["name"] for t in _visible_tools_for_identity(r))
+    except Exception:
+        return None
+
+
+class UserMcpConfigIn(BaseModel):
+    auto_mount_sim_tools: bool | None = None
+    disabled_sim_tools: list[str] | None = None
+    disabled_functions: list[str] | None = None
+
+
+class NotifyToolsChangedIn(BaseModel):
+    user_id: str = Field(min_length=1, max_length=128)
 
 _SUPPORTED_PROTOCOLS = {"2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"}
 _DEFAULT_PROTOCOL = "2025-03-26"
@@ -220,32 +295,83 @@ def ready() -> dict[str, Any]:
         raise HTTPException(503, f"数据库暂不可用：{exc}") from exc
 
 
+def _build_tools_view(
+    r: dict[str, Any],
+    raw_tools: list[dict[str, Any]],
+    perm_map: dict[str, bool],
+    prefs: dict[str, Any],
+) -> list[dict[str, Any]]:
+    auto_mount = bool(prefs.get("auto_mount_sim_tools", True))
+    disabled_sims = set(prefs.get("disabled_sim_tools") or [])
+    disabled_funcs = set(prefs.get("disabled_functions") or [])
+    view: list[dict[str, Any]] = []
+    for t in raw_tools:
+        name = t["name"]
+        source = str(t.get("source") or "platform")
+        sim_tid = str(t.get("sim_tool_id") or "")
+        admin_allowed = store.resolve_permission(
+            perm_map,
+            name,
+            role=r["role"],
+            default_allow=backend.is_default_allowed(name, raw_tools),
+        )
+        if source == "sim":
+            sim_enabled = auto_mount and (sim_tid not in disabled_sims)
+            user_enabled = sim_enabled and (name not in disabled_funcs)
+        else:
+            sim_enabled = True
+            user_enabled = name not in disabled_funcs
+        entry: dict[str, Any] = {
+            "name": name,
+            "description": t.get("description", ""),
+            "inputSchema": t.get("inputSchema") or t.get("parameters") or {},
+            "source": source,
+            "category": str(t.get("category") or ("sim" if source == "sim" else "platform")),
+            "server": str(t.get("server") or "native"),
+            "default_allow": backend.is_default_allowed(name, raw_tools),
+            "admin_allowed": admin_allowed,
+            "user_enabled": user_enabled,
+            "sim_enabled": sim_enabled,
+            "allowed": bool(admin_allowed and user_enabled),
+        }
+        if sim_tid:
+            entry["sim_tool_id"] = sim_tid
+            entry["sim_tool_name"] = str(t.get("sim_tool_name") or sim_tid)
+            entry["sim_session_id"] = str(t.get("sim_session_id") or "")
+            entry["sim_session_ids"] = list(t.get("sim_session_ids") or [])
+        view.append(entry)
+    return view
+
+
+@app.post("/internal/notify/tools-changed")
+def internal_notify_tools_changed(
+    body: NotifyToolsChangedIn,
+    x_pucaibot_internal_secret: str | None = Header(default=None),
+):
+    expected = backend.shared_secret
+    if expected and (x_pucaibot_internal_secret or "") != expected:
+        raise HTTPException(403, "invalid internal secret")
+    delivered = _notify_tools_list_changed(body.user_id)
+    return {"ok": True, "delivered": delivered}
+
+
 # ---------- Personal MCP-Server Profile & Tokens ----------
 
 @app.get("/api/mcp/me")
 def me(request: Request):
     r = web_identity(request)
     url = mcp_url_for(request)
-    tools_payload = backend.tools(r)
+    tools_payload = backend.tools(r, include_sim=True)
     raw_tools = tools_payload.get("items") or tools_payload.get("tools") or []
+    active_sim_sessions = tools_payload.get("active_sim_sessions") or []
     snap = store.me_snapshot(r["user_id"], is_admin=(r["role"] == "admin"))
     perm_map = snap["perm_map"]
-    tools_view = [
-        {
-            "name": t["name"],
-            "description": t.get("description", ""),
-            "inputSchema": t.get("inputSchema") or t.get("parameters") or {},
-            "allowed": store.resolve_permission(
-                perm_map,
-                t["name"],
-                role=r["role"],
-                default_allow=backend.is_default_allowed(t["name"], raw_tools),
-            ),
-        }
-        for t in raw_tools
-    ]
+    prefs = snap["prefs"]
+    tools_view = _build_tools_view(r, raw_tools, perm_map, prefs)
     my_tokens = snap["my_tokens"]
     my_active = [t for t in my_tokens if t["effective_status"] == "active"]
+    enabled_tools_count = sum(1 for t in tools_view if t["allowed"])
+    sim_tools_count = sum(1 for t in tools_view if t["source"] == "sim" and t["allowed"])
     payload: dict[str, Any] = {
         "user_id": r["user_id"],
         "username": r["username"],
@@ -256,8 +382,12 @@ def me(request: Request):
         "mcp_url": url,
         "my_active_token_count": len(my_active),
         "my_recoverable_token_count": sum(1 for t in my_active if t["recoverable"]),
+        "prefs": prefs,
+        "active_sim_sessions": active_sim_sessions,
         "tools": tools_view,
-        "tools_count": len(tools_view),
+        "tools_count": enabled_tools_count,
+        "total_tools_count": len(tools_view),
+        "sim_tools_count": sim_tools_count,
         "mcp_json_template": build_mcp_json(url, None),
     }
     if r["role"] == "admin":
@@ -265,27 +395,74 @@ def me(request: Request):
     return JSONResponse(payload, headers=_NO_STORE)
 
 
+@app.get("/api/mcp/me/config")
+def get_my_mcp_config(request: Request):
+    r = web_identity(request)
+    prefs = store.get_user_prefs(r["user_id"])
+    perm_map = store.permissions_map(r["user_id"])
+    tools_payload = backend.tools(r, include_sim=True)
+    raw_tools = tools_payload.get("items") or []
+    active_sim_sessions = tools_payload.get("active_sim_sessions") or []
+    tools_view = _build_tools_view(r, raw_tools, perm_map, prefs)
+    return JSONResponse(
+        {
+            "ok": True,
+            "prefs": prefs,
+            "active_sim_sessions": active_sim_sessions,
+            "tools": tools_view,
+            "tools_count": sum(1 for t in tools_view if t["allowed"]),
+            "sim_tools_count": sum(1 for t in tools_view if t["source"] == "sim" and t["allowed"]),
+        },
+        headers=_NO_STORE,
+    )
+
+
+@app.put("/api/mcp/me/config")
+def update_my_mcp_config(request: Request, body: UserMcpConfigIn):
+    r = web_identity(request)
+    prefs = store.set_user_prefs(
+        r["user_id"],
+        auto_mount_sim_tools=body.auto_mount_sim_tools,
+        disabled_sim_tools=body.disabled_sim_tools,
+        disabled_functions=body.disabled_functions,
+    )
+    delivered = _notify_tools_list_changed(r["user_id"])
+    audit(request, r, "mcp.config.update")
+    perm_map = store.permissions_map(r["user_id"])
+    tools_payload = backend.tools(r, include_sim=True)
+    raw_tools = tools_payload.get("items") or []
+    active_sim_sessions = tools_payload.get("active_sim_sessions") or []
+    tools_view = _build_tools_view(r, raw_tools, perm_map, prefs)
+    return JSONResponse(
+        {
+            "ok": True,
+            "prefs": prefs,
+            "active_sim_sessions": active_sim_sessions,
+            "tools": tools_view,
+            "tools_count": sum(1 for t in tools_view if t["allowed"]),
+            "sim_tools_count": sum(1 for t in tools_view if t["source"] == "sim" and t["allowed"]),
+            "notified_clients": delivered,
+        },
+        headers=_NO_STORE,
+    )
+
+
 @app.get("/api/mcp/me/tools")
 def my_tools(request: Request):
     r = web_identity(request)
-    raw_tools = backend.tools(r).get("items") or []
+    prefs = store.get_user_prefs(r["user_id"])
+    tools_payload = backend.tools(r, include_sim=True)
+    raw_tools = tools_payload.get("items") or []
     perm_map = store.permissions_map(r["user_id"])
-    items = [
+    items = _build_tools_view(r, raw_tools, perm_map, prefs)
+    return JSONResponse(
         {
-            "name": t["name"],
-            "description": t.get("description", ""),
-            "inputSchema": t.get("inputSchema") or t.get("parameters") or {},
-            "default_allow": backend.is_default_allowed(t["name"], raw_tools),
-            "allowed": store.resolve_permission(
-                perm_map,
-                t["name"],
-                role=r["role"],
-                default_allow=backend.is_default_allowed(t["name"], raw_tools),
-            ),
-        }
-        for t in raw_tools
-    ]
-    return JSONResponse({"items": items}, headers=_NO_STORE)
+            "items": items,
+            "prefs": prefs,
+            "active_sim_sessions": tools_payload.get("active_sim_sessions") or [],
+        },
+        headers=_NO_STORE,
+    )
 
 
 @app.get("/api/mcp/me/tokens")
@@ -641,6 +818,7 @@ def set_permissions(request: Request, user_id: str, body: PermissionIn):
     r = web_identity(request)
     require_admin(r)
     store.set_permissions(user_id, body.permissions, r["user_id"])
+    _notify_tools_list_changed(user_id)
     audit(request, r, "admin.permission.update", tool=user_id)
     return JSONResponse({"ok": True}, headers=_NO_STORE)
 
@@ -695,8 +873,8 @@ def _handle_rpc_message(request: Request, r: dict[str, Any], message: Any) -> tu
                 "id": request_id,
                 "result": {
                     "protocolVersion": negotiated,
-                    "capabilities": {"tools": {"listChanged": False}},
-                    "serverInfo": {"name": "pucaibot", "version": "2.0.0"},
+                    "capabilities": {"tools": {"listChanged": True}},
+                    "serverInfo": {"name": "pucaibot", "version": "2.1.0"},
                 },
             },
             negotiated,
@@ -709,24 +887,7 @@ def _handle_rpc_message(request: Request, r: dict[str, Any], message: Any) -> tu
         return {"jsonrpc": "2.0", "id": request_id, "result": {}}, _DEFAULT_PROTOCOL
 
     if method == "tools/list":
-        result = backend.tools(r)
-        raw_items = result.get("items") or result.get("tools") or []
-        perm_map = store.permissions_map(r["user_id"])
-        visible = []
-        for x in raw_items:
-            name = x["name"]
-            if not store.resolve_permission(
-                perm_map,
-                name,
-                role=r["role"],
-                default_allow=backend.is_default_allowed(name, raw_items),
-            ):
-                continue
-            visible.append({
-                "name": name,
-                "description": x.get("description", ""),
-                "inputSchema": x.get("inputSchema") or x.get("parameters") or {"type": "object", "properties": {}},
-            })
+        visible = _visible_tools_for_identity(r)
         audit(request, r, "mcp.tools.list")
         return {"jsonrpc": "2.0", "id": request_id, "result": {"tools": visible}}, _DEFAULT_PROTOCOL
 
@@ -737,7 +898,34 @@ def _handle_rpc_message(request: Request, r: dict[str, Any], message: Any) -> tu
                 _DEFAULT_PROTOCOL,
             )
         name = str(params.get("name") or "").strip()
-        raw_items = backend.tools(r).get("items") or []
+        prefs = store.get_user_prefs(r["user_id"])
+        auto_mount = bool(prefs.get("auto_mount_sim_tools", True))
+        disabled_sims = set(prefs.get("disabled_sim_tools") or [])
+        disabled_funcs = set(prefs.get("disabled_functions") or [])
+        raw_items = backend.tools(r, include_sim=auto_mount).get("items") or []
+        matched_tool = next((x for x in raw_items if x.get("name") == name), None)
+        if name in disabled_funcs:
+            audit(request, r, "mcp.tools.call", "denied", name, "disabled_by_user")
+            return (
+                {
+                    "jsonrpc": "2.0",
+                    "id": request_id,
+                    "error": {"code": -32003, "message": f"你已在个人 MCP 配置中禁用函数「{name}」"},
+                },
+                _DEFAULT_PROTOCOL,
+            )
+        if matched_tool and matched_tool.get("source") == "sim":
+            sim_tid = str(matched_tool.get("sim_tool_id") or "")
+            if not auto_mount or sim_tid in disabled_sims:
+                audit(request, r, "mcp.tools.call", "denied", name, "sim_disabled_by_user")
+                return (
+                    {
+                        "jsonrpc": "2.0",
+                        "id": request_id,
+                        "error": {"code": -32003, "message": f"你已在个人 MCP 配置中关闭模拟源「{sim_tid}」的函数挂载"},
+                    },
+                    _DEFAULT_PROTOCOL,
+                )
         default_allow = backend.is_default_allowed(name, raw_items)
         if not store.permission(r["user_id"], name, role=r["role"], default_allow=default_allow):
             audit(request, r, "mcp.tools.call", "denied", name, "permission_denied")
@@ -756,12 +944,12 @@ def _handle_rpc_message(request: Request, r: dict[str, Any], message: Any) -> tu
                 _DEFAULT_PROTOCOL,
             )
         server = str(params.get("server") or "")
-        if not server:
-            matches = [x.get("server", "") for x in raw_items if x.get("name") == name]
-            if len(matches) == 1:
-                server = matches[0]
+        if not server and matched_tool:
+            server = str(matched_tool.get("server") or "")
         timeout_seconds = float(params.get("timeout_seconds", 45))
         result = backend.call(r, name, arguments, server, timeout_seconds)
+        if name in {"sim_start_session", "sim_stop_session"} and result.get("ok"):
+            _notify_tools_list_changed(r["user_id"])
         audit(
             request,
             r,
@@ -802,11 +990,65 @@ async def mcp_get(
     authorization: str | None = Header(default=None),
     x_api_key: str | None = Header(default=None),
 ):
-    token_identity(request, authorization, x_api_key)
+    identity = token_identity(request, authorization, x_api_key)
+    uid = str(identity["user_id"])
     session_id = request.headers.get("mcp-session-id") or secrets.token_urlsafe(24)
+    loop = asyncio.get_running_loop()
+    queue: asyncio.Queue[dict[str, Any]] = asyncio.Queue(maxsize=32)
+    entry = (loop, queue)
+    with _SSE_LOCK:
+        _SSE_SUBSCRIBERS.setdefault(uid, set()).add(entry)
 
     async def _stream():
-        yield b": connected\n\n"
+        try:
+            yield b": connected\n\n"
+            last_sig = await run_in_threadpool(_visible_tools_signature, identity)
+            # Push one initial tools/list_changed shortly after SSE connects so
+            # clients with persistent tool snapshots (e.g. Cursor V2 reload /
+            # wake-from-idle / post-upgrade reconnect) immediately re-fetch tools/list.
+            if _SSE_INITIAL_SYNC_DELAY >= 0:
+                try:
+                    msg = await asyncio.wait_for(queue.get(), timeout=_SSE_INITIAL_SYNC_DELAY)
+                except asyncio.TimeoutError:
+                    msg = _TOOLS_LIST_CHANGED_NOTIF
+                while not queue.empty():
+                    try:
+                        queue.get_nowait()
+                    except asyncio.QueueEmpty:
+                        break
+                if await request.is_disconnected():
+                    return
+                yield f"event: message\ndata: {json.dumps(msg, ensure_ascii=False)}\n\n".encode("utf-8")
+            while True:
+                if await request.is_disconnected():
+                    break
+                try:
+                    msg = await asyncio.wait_for(queue.get(), timeout=_SSE_KEEPALIVE_INTERVAL)
+                    while not queue.empty():
+                        try:
+                            queue.get_nowait()
+                        except asyncio.QueueEmpty:
+                            break
+                    last_sig = await run_in_threadpool(_visible_tools_signature, identity)
+                    yield f"event: message\ndata: {json.dumps(msg, ensure_ascii=False)}\n\n".encode("utf-8")
+                except asyncio.TimeoutError:
+                    current_sig = await run_in_threadpool(_visible_tools_signature, identity)
+                    if current_sig is not None and last_sig is not None and current_sig != last_sig:
+                        last_sig = current_sig
+                        yield f"event: message\ndata: {json.dumps(_TOOLS_LIST_CHANGED_NOTIF, ensure_ascii=False)}\n\n".encode("utf-8")
+                    else:
+                        if current_sig is not None:
+                            last_sig = current_sig
+                        yield b": keepalive\n\n"
+        except asyncio.CancelledError:
+            pass
+        finally:
+            with _SSE_LOCK:
+                bucket = _SSE_SUBSCRIBERS.get(uid)
+                if bucket:
+                    bucket.discard(entry)
+                    if not bucket:
+                        _SSE_SUBSCRIBERS.pop(uid, None)
 
     return StreamingResponse(
         _stream(),
@@ -814,6 +1056,7 @@ async def mcp_get(
         headers={
             **_CORS_HEADERS,
             "Cache-Control": "no-cache, no-transform",
+            "X-Accel-Buffering": "no",
             "Mcp-Session-Id": session_id,
         },
     )

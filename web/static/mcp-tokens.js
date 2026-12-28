@@ -192,7 +192,10 @@
     $("stServerEnabled").textContent = p.mcp_enabled ? "已启用" : "未启用";
     $("stServerProtocol").textContent = p.protocol || "Streamable HTTP";
     $("stMyTokenCount").textContent = String(p.my_active_token_count ?? 0);
-    $("stToolCount").textContent = String(p.tools_count ?? (p.tools || []).length);
+    const simDynamicCount = p.sim_tools_count ?? (p.tools || []).filter((t) => t.source === "sim" && t.allowed).length;
+    $("stToolCount").textContent = simDynamicCount > 0
+      ? `${p.tools_count ?? 0}（含模拟源 +${simDynamicCount}）`
+      : String(p.tools_count ?? (p.tools || []).length);
     $("badgeMyTokens").textContent = String(p.my_active_token_count ?? 0);
 
     const roleLabel = p.role === "admin" ? "超级管理员" : "普通用户";
@@ -210,32 +213,256 @@
       $("badgeAdminTokens").textContent = `${p.total_active_token_count ?? 0} 有效`;
     }
 
-    renderServerTools(p.tools || []);
+    renderServerTools(p.tools || [], p.prefs || null, p.active_sim_sessions || []);
     renderMcpJsonBox();
   }
 
-  function renderServerTools(tools) {
+  function currentPrefs() {
+    const raw = (state.profile && state.profile.prefs) || {};
+    return {
+      auto_mount_sim_tools: raw.auto_mount_sim_tools !== false,
+      disabled_sim_tools: Array.isArray(raw.disabled_sim_tools) ? raw.disabled_sim_tools.slice() : [],
+      disabled_functions: Array.isArray(raw.disabled_functions) ? raw.disabled_functions.slice() : [],
+    };
+  }
+
+  async function saveUserMcpPrefs(nextPrefs, okText) {
+    try {
+      setMsg("mcpConfigMsg", "正在保存个人 MCP 函数配置…");
+      const res = await api("/api/mcp/me/config", "PUT", nextPrefs);
+      if (state.profile) {
+        state.profile.prefs = res.prefs;
+        state.profile.tools = res.tools || [];
+        state.profile.active_sim_sessions = res.active_sim_sessions || [];
+        state.profile.tools_count = res.tools_count;
+        state.profile.sim_tools_count = res.sim_tools_count;
+      }
+      renderProfile();
+      const extra = res.notified_clients > 0 ? `（已实时通知 ${res.notified_clients} 个在线 MCP 客户端刷新）` : "（在 Cursor / Antigravity 点击刷新即可生效）";
+      setMsg("mcpConfigMsg", (okText || "个人 MCP 函数配置已保存") + extra, "ok");
+      toast(okText || "个人 MCP 函数配置已保存");
+    } catch (err) {
+      setMsg("mcpConfigMsg", "保存失败：" + err.message, "err");
+      toast("保存配置失败：" + err.message, true);
+      renderProfile();
+    }
+  }
+
+  function renderServerTools(tools, prefsArg, activeSimsArg) {
+    const prefs = prefsArg || currentPrefs();
+    const activeSims = Array.isArray(activeSimsArg) ? activeSimsArg : [];
+    const autoCheck = $("cfgAutoMountSim");
+    if (autoCheck) autoCheck.checked = prefs.auto_mount_sim_tools !== false;
+
+    const platformTools = tools.filter((t) => t.source !== "sim");
+    const simTools = tools.filter((t) => t.source === "sim");
+    const platOn = platformTools.filter((t) => t.allowed).length;
+    const simOn = simTools.filter((t) => t.allowed).length;
+
+    const summaryEl = $("cfgToolsSummary");
+    if (summaryEl) {
+      summaryEl.replaceChildren();
+      const p1 = document.createElement("span");
+      p1.className = "mcp-pill";
+      p1.textContent = `平台函数 ${platOn}/${platformTools.length}`;
+      const p2 = document.createElement("span");
+      p2.className = "mcp-pill " + (simOn > 0 ? "ok" : "");
+      p2.textContent = `模拟源动态 +${simOn}`;
+      summaryEl.append(p1, p2);
+    }
+    const simBadge = $("badgeRunningSimFuncs");
+    if (simBadge) simBadge.textContent = `${simOn}/${simTools.length} 已挂载`;
+    const platBadge = $("badgePlatformFuncs");
+    if (platBadge) platBadge.textContent = `${platOn}/${platformTools.length} 已启用`;
+
+    // 1. Render running simulator dynamic groups
+    const simHost = $("serverSimToolsHost");
+    if (simHost) {
+      simHost.replaceChildren();
+      const disabledSims = new Set(prefs.disabled_sim_tools || []);
+      const disabledFuncs = new Set(prefs.disabled_functions || []);
+      const autoOn = prefs.auto_mount_sim_tools !== false;
+
+      if (!activeSims.length && !simTools.length) {
+        const box = document.createElement("div");
+        box.className = "mcp-cfg-empty";
+        box.innerHTML =
+          '<div><strong>当前没有运行中的个人模拟源</strong><p>前往 <a href="/sim.html">模拟工具页</a> 开启你需要的模拟源（如 PoC 终端、山海经纬 GPS、RabbitMQ、mrpsproxy 等），开启后该模拟源的全部函数会自动出现在这里并同步到你的个人 MCP。</p></div>';
+        simHost.append(box);
+      } else {
+        if (!autoOn) {
+          const tip = document.createElement("div");
+          tip.className = "mcp-cfg-warn";
+          tip.textContent = "已关闭「自动挂载我开启的模拟源函数」总开关，以下模拟源函数当前不会暴露给外部 MCP 客户端。打开上方总开关即可恢复。";
+          simHost.append(tip);
+        }
+        // Group dynamic tools by sim_tool_id
+        const byTool = new Map();
+        activeSims.forEach((s) => {
+          byTool.set(s.tool_id, { meta: s, tools: [] });
+        });
+        simTools.forEach((t) => {
+          const tid = t.sim_tool_id || "unknown";
+          if (!byTool.has(tid)) {
+            byTool.set(tid, {
+              meta: { tool_id: tid, tool_name: t.sim_tool_name || tid, session_id: t.sim_session_id || "", instance_count: 1 },
+              tools: [],
+            });
+          }
+          byTool.get(tid).tools.push(t);
+        });
+
+        byTool.forEach((group, tid) => {
+          const card = document.createElement("div");
+          const simEnabled = autoOn && !disabledSims.has(tid);
+          card.className = "mcp-sim-group" + (simEnabled ? "" : " off");
+
+          const head = document.createElement("div");
+          head.className = "mcp-sim-group-head";
+
+          const left = document.createElement("div");
+          left.className = "mcp-sim-group-title";
+          const dot = document.createElement("span");
+          dot.className = "dot " + (simEnabled ? "ok" : "");
+          const strong = document.createElement("strong");
+          strong.textContent = group.meta.tool_name || tid;
+          const code = document.createElement("code");
+          code.className = "mcp-mono";
+          code.textContent = tid;
+          const cntPill = document.createElement("span");
+          const onInGroup = group.tools.filter((x) => x.allowed).length;
+          cntPill.className = "mcp-pill " + (onInGroup > 0 ? "ok" : "");
+          cntPill.textContent = `${onInGroup}/${group.tools.length} 个函数`;
+          left.append(dot, strong, code, cntPill);
+          if ((group.meta.instance_count || 1) > 1) {
+            const inst = document.createElement("span");
+            inst.className = "mcp-pill info";
+            inst.textContent = `${group.meta.instance_count} 个实例`;
+            left.append(inst);
+          }
+
+          const right = document.createElement("div");
+          right.className = "mcp-sim-group-actions";
+          const openLink = document.createElement("a");
+          openLink.className = "ui-btn ui-btn-sm";
+          openLink.href = `/sim.html?tool=${encodeURIComponent(tid)}`;
+          openLink.textContent = "打开模拟源";
+
+          const swLabel = document.createElement("label");
+          swLabel.className = "mcp-mini-switch";
+          const swInput = document.createElement("input");
+          swInput.type = "checkbox";
+          swInput.checked = !disabledSims.has(tid);
+          swInput.disabled = !autoOn;
+          swInput.onchange = () => {
+            const next = currentPrefs();
+            const set = new Set(next.disabled_sim_tools);
+            if (swInput.checked) set.delete(tid);
+            else set.add(tid);
+            next.disabled_sim_tools = Array.from(set);
+            void saveUserMcpPrefs(
+              next,
+              swInput.checked ? `已挂载模拟源「${group.meta.tool_name || tid}」的函数` : `已暂停挂载模拟源「${group.meta.tool_name || tid}」`,
+            );
+          };
+          const swTrack = document.createElement("span");
+          swTrack.className = "mcp-switch-track";
+          const swTxt = document.createElement("span");
+          swTxt.textContent = swInput.checked ? "已挂载" : "已停用";
+          swLabel.append(swInput, swTrack, swTxt);
+          right.append(openLink, swLabel);
+          head.append(left, right);
+          card.append(head);
+
+          const fnGrid = document.createElement("div");
+          fnGrid.className = "mcp-sim-fn-grid";
+          group.tools.forEach((tool) => {
+            const item = document.createElement("label");
+            const lockedByAdmin = tool.admin_allowed === false;
+            const checked = !disabledFuncs.has(tool.name) && simEnabled && !lockedByAdmin;
+            item.className = "mcp-sim-fn" + (checked ? "" : " off");
+            const cb = document.createElement("input");
+            cb.type = "checkbox";
+            cb.checked = !disabledFuncs.has(tool.name);
+            cb.disabled = !simEnabled || lockedByAdmin;
+            cb.onchange = () => {
+              const next = currentPrefs();
+              const set = new Set(next.disabled_functions);
+              if (cb.checked) set.delete(tool.name);
+              else set.add(tool.name);
+              next.disabled_functions = Array.from(set);
+              void saveUserMcpPrefs(next, cb.checked ? `已启用函数 ${tool.name}` : `已屏蔽函数 ${tool.name}`);
+            };
+            const body = document.createElement("div");
+            body.className = "mcp-sim-fn-body";
+            const nm = document.createElement("div");
+            nm.className = "mcp-sim-fn-name";
+            nm.textContent = tool.name;
+            if (lockedByAdmin) {
+              const lock = document.createElement("span");
+              lock.className = "mcp-pill danger";
+              lock.textContent = "管理员禁用";
+              nm.append(" ", lock);
+            }
+            const ds = document.createElement("div");
+            ds.className = "mcp-sim-fn-desc";
+            ds.textContent = (tool.description || "").replace(/^\[模拟源·[^\]]+\]\s*/, "");
+            body.append(nm, ds);
+            item.append(cb, body);
+            fnGrid.append(item);
+          });
+          card.append(fnGrid);
+          simHost.append(card);
+        });
+      }
+    }
+
+    // 2. Render platform static tools with per-function switches
     const grid = $("serverToolsGrid");
+    if (!grid) return;
     grid.replaceChildren();
-    if (!tools.length) {
+    if (!platformTools.length) {
       const empty = document.createElement("p");
       empty.className = "muted";
-      empty.textContent = "暂无可展示的工具。";
+      empty.textContent = "暂无可展示的平台工具。";
       grid.append(empty);
       return;
     }
-    tools.forEach((tool) => {
+    const disabledFuncs = new Set(prefs.disabled_functions || []);
+    platformTools.forEach((tool) => {
+      const lockedByAdmin = tool.admin_allowed === false;
       const card = document.createElement("div");
-      card.className = "mcp-tool-card";
+      card.className = "mcp-tool-card" + (tool.allowed ? "" : " off");
       const head = document.createElement("div");
       head.className = "mcp-tool-card-head";
       const name = document.createElement("span");
       name.className = "mcp-tool-name";
       name.textContent = tool.name;
-      const badge = document.createElement("span");
-      badge.className = "mcp-pill " + (tool.allowed ? "ok" : "danger");
-      badge.textContent = tool.allowed ? "可用" : "已禁用";
-      head.append(name, badge);
+
+      if (lockedByAdmin) {
+        const badge = document.createElement("span");
+        badge.className = "mcp-pill danger";
+        badge.textContent = "管理员禁用";
+        head.append(name, badge);
+      } else {
+        const swLabel = document.createElement("label");
+        swLabel.className = "mcp-mini-switch";
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = !disabledFuncs.has(tool.name);
+        cb.onchange = () => {
+          const next = currentPrefs();
+          const set = new Set(next.disabled_functions);
+          if (cb.checked) set.delete(tool.name);
+          else set.add(tool.name);
+          next.disabled_functions = Array.from(set);
+          void saveUserMcpPrefs(next, cb.checked ? `已启用函数 ${tool.name}` : `已屏蔽函数 ${tool.name}`);
+        };
+        const trk = document.createElement("span");
+        trk.className = "mcp-switch-track";
+        swLabel.append(cb, trk);
+        head.append(name, swLabel);
+      }
       const desc = document.createElement("p");
       desc.className = "mcp-tool-desc";
       desc.textContent = tool.description || "无说明";
@@ -1209,6 +1436,31 @@
         $("btnSaveClientDialog").disabled = false;
       }
     };
+
+    // Tab 1: Personal MCP dynamic sim-tool config
+    const autoMountEl = $("cfgAutoMountSim");
+    if (autoMountEl) {
+      autoMountEl.onchange = () => {
+        const next = currentPrefs();
+        next.auto_mount_sim_tools = autoMountEl.checked;
+        void saveUserMcpPrefs(
+          next,
+          autoMountEl.checked ? "已开启自动挂载模拟源函数" : "已关闭自动挂载模拟源函数",
+        );
+      };
+    }
+    const btnRefTools = $("btnRefreshServerTools");
+    if (btnRefTools) {
+      btnRefTools.onclick = async () => {
+        btnRefTools.disabled = true;
+        try {
+          await refreshServerTab();
+          toast("已刷新个人 MCP 函数清单");
+        } finally {
+          btnRefTools.disabled = false;
+        }
+      };
+    }
 
     // Tab 3: Admin
     $("btnAdminRefresh").onclick = () => loadAdminTokens();

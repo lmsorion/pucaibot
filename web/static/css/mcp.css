@@ -791,3 +791,245 @@
     grid-column: 1 / -1;
   }
 }
+
+/* 个人 MCP 函数动态配置面板 */
+.mcp-cfg-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--accent-line);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+}
+
+.mcp-cfg-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mcp-switch-label,
+.mcp-mini-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.mcp-mini-switch {
+  gap: 6px;
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+.mcp-switch-label input,
+.mcp-mini-switch input {
+  position: absolute;
+  opacity: 0;
+  inline-size: 1px;
+  block-size: 1px;
+}
+
+.mcp-switch-track {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  inline-size: 36px;
+  block-size: 20px;
+  border-radius: 999px;
+  background: #cbd5e1;
+  transition: background-color 0.16s;
+}
+
+.mcp-mini-switch .mcp-switch-track {
+  inline-size: 30px;
+  block-size: 17px;
+}
+
+.mcp-switch-track::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-start: 2px;
+  inline-size: 16px;
+  block-size: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+  transition: transform 0.16s;
+}
+
+.mcp-mini-switch .mcp-switch-track::after {
+  inline-size: 13px;
+  block-size: 13px;
+}
+
+.mcp-switch-label input:checked + .mcp-switch-track,
+.mcp-mini-switch input:checked + .mcp-switch-track {
+  background: var(--accent);
+}
+
+.mcp-switch-label input:checked + .mcp-switch-track::after {
+  transform: translateX(16px);
+}
+
+.mcp-mini-switch input:checked + .mcp-switch-track::after {
+  transform: translateX(13px);
+}
+
+.mcp-switch-label input:disabled + .mcp-switch-track,
+.mcp-mini-switch input:disabled + .mcp-switch-track {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.mcp-switch-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mcp-switch-text strong {
+  font-size: var(--text-sm);
+  color: var(--text);
+}
+
+.mcp-switch-text small {
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+.mcp-cfg-block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-block-end: 10px;
+}
+
+.mcp-cfg-block-head h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.mcp-cfg-empty {
+  padding: 16px 18px;
+  border: 1px dashed var(--line-strong, #cbd5e1);
+  border-radius: var(--radius);
+  background: var(--panel2);
+  font-size: var(--text-sm);
+}
+
+.mcp-cfg-empty p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.6;
+}
+
+.mcp-cfg-warn {
+  padding: 9px 12px;
+  margin-block-end: 10px;
+  border: 1px solid var(--warn-line);
+  border-radius: var(--radius-sm);
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: var(--text-xs);
+}
+
+.mcp-sim-group {
+  border: 1px solid var(--accent-line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  padding: 12px 14px;
+  margin-block-end: 12px;
+  box-shadow: var(--shadow-sm);
+}
+
+.mcp-sim-group.off {
+  border-color: var(--line);
+  background: var(--panel2);
+  opacity: 0.78;
+}
+
+.mcp-sim-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-block-end: 10px;
+  padding-block-end: 10px;
+  border-block-end: 1px solid var(--line);
+}
+
+.mcp-sim-group-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.mcp-sim-group-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.mcp-sim-fn-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 8px;
+}
+
+.mcp-sim-fn {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel2);
+  cursor: pointer;
+}
+
+.mcp-sim-fn.off {
+  opacity: 0.56;
+}
+
+.mcp-sim-fn input[type="checkbox"] {
+  margin-block-start: 3px;
+  accent-color: var(--accent);
+}
+
+.mcp-sim-fn-body {
+  min-inline-size: 0;
+  flex: 1;
+}
+
+.mcp-sim-fn-name {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  word-break: break-all;
+}
+
+.mcp-sim-fn-desc {
+  margin-block-start: 3px;
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.mcp-tool-card.off {
+  opacity: 0.58;
+  background: var(--panel2);
+}

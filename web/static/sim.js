@@ -10,6 +10,60 @@
   let stagePref = "";
   let editingToolId = "";
   let pickedTag = "";
+  let mcpCacheSessionId = "";
+  let mcpCacheInfo = null;
+  let mcpSelectedTool = null;
+
+  async function copyText(text, okMsg) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+      }
+      setBanner(okMsg || "已复制到剪贴板");
+    } catch (err) {
+      alert("复制失败：" + err.message);
+    }
+  }
+
+  async function copyPlatformMcpJson() {
+    const mcpUrl = location.origin + "/mcp";
+    let tokenText = "<你的个人 MCP Token（在「MCP 配置」页签发）>";
+    try {
+      const rev = await fetch("/api/mcp-control/api/mcp/me/tokens/reveal", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", "X-Pucaibot-Action": "manage-mcp" },
+        body: "{}",
+      });
+      if (rev.ok) {
+        const data = await rev.json();
+        if (data && data.token) tokenText = data.token;
+      }
+    } catch (_) {}
+    const cfg = {
+      mcpServers: {
+        pucaibot: {
+          url: mcpUrl,
+          headers: { Authorization: "Bearer " + tokenText },
+        },
+      },
+    };
+    await copyText(
+      JSON.stringify(cfg, null, 2),
+      tokenText.indexOf("puc_mcp_") === 0
+        ? "已复制平台统一 mcp.json（已自动填入你的个人 Token，支持调用全部模拟工具）"
+        : "已复制平台统一 mcp.json 模板（请到「MCP 配置」签发个人 Token 后替换）"
+    );
+  }
 
   function setBanner(text) {
     const el = $("banner");
@@ -319,14 +373,15 @@
     }).join("");
     const canEdit = canManageTags(overview);
     const editBtn = canEdit ? '<button type="button" data-tags="' + esc(tool.id) + '">配置标签</button>' : "";
+    const mcpBtn = current ? '<button type="button" data-open-mcp="' + esc(tool.id) + '">MCP 接入与调试</button>' : "";
     return (
       '<div class="tcard" data-id="' + tool.id + '" data-hay="' + esc(navHay(tool)) + '">' +
-      "<h3>" + esc(tool.name || tool.id) + "</h3>" +
+      "<h3><span>" + esc(tool.name || tool.id) + '</span><span class="mcp-pill" title="已封装标准 MCP 协议，支持 AI 与网页双模式运行">MCP Ready</span></h3>' +
       "<p>" + esc(tool.summary || "") + "</p>" +
       "<div>" + (chips || '<span class="muted">未挂标签</span>') + "</div>" +
       '<div class="sim-mode">' + (tool.exclusive ? "独占使用 · 同时仅允许一个实例" : "多人并行 · 每人独立实例") + '</div>' +
       '<div class="occ' + (blocked ? ' blocked' : mine ? ' mine' : '') + '">' + esc(occ) + "</div>" +
-      '<div class="tool-actions">' + btns + editBtn + '</div>' + management +
+      '<div class="tool-actions">' + btns + mcpBtn + editBtn + '</div>' + management +
       "</div>"
     );
   }
@@ -343,6 +398,12 @@
     });
     box.querySelectorAll("[data-tags]").forEach(function (btn) {
       btn.onclick = function () { openTagEditor(btn.getAttribute("data-tags")); };
+    });
+    box.querySelectorAll("[data-open-mcp]").forEach(function (btn) {
+      btn.onclick = function () {
+        stagePref = "mcp";
+        applyStage();
+      };
     });
   }
 
@@ -561,19 +622,18 @@
   function renderStageBar(mode, hasTool, hasDoc) {
     const bar = $("stageBar");
     if (!bar) return;
-    const showDoc = mode === "doc" && hasDoc;
-    const showSwitch = hasTool && hasDoc && (mode === "tool" || mode === "doc");
-    if (!showDoc && !showSwitch) {
+    if (!toolQuery()) {
       bar.className = "stage-bar";
       bar.innerHTML = "";
       return;
     }
+    const showDoc = mode === "doc" && hasDoc;
     bar.className = "stage-bar on";
     let html = "";
-    if (showSwitch) {
-      html +=
-        '<button type="button" data-stage="tool"' + (mode === "tool" ? ' class="on"' : "") + ">工具界面</button>" +
-        '<button type="button" data-stage="doc"' + (mode === "doc" ? ' class="on"' : "") + ">文档预览</button>";
+    html += '<button type="button" data-stage="tool"' + (mode === "tool" ? ' class="on"' : "") + ">工具界面</button>";
+    html += '<button type="button" data-stage="mcp"' + (mode === "mcp" ? ' class="on"' : "") + ">MCP 接入与调试</button>";
+    if (hasDoc) {
+      html += '<button type="button" data-stage="doc"' + (mode === "doc" ? ' class="on"' : "") + ">文档预览</button>";
     }
     if (showDoc) html += '<button type="button" class="close" data-stage="off">关闭预览</button>';
     bar.innerHTML = html;
@@ -587,14 +647,259 @@
     });
   }
 
+  async function renderMcpPanel(toolId, mine) {
+    const panel = $("simMcpPanel");
+    if (!panel) return;
+    const tool = ((overview && overview.tools) || []).find(function (t) { return t.id === toolId; }) || { id: toolId, name: toolId };
+    const platformUrl = location.origin + "/mcp";
+    const directUrl = mine && mine.direct_mcp_url ? mine.direct_mcp_url : "";
+    const promptExample = "通过 pucaibot MCP 调用模拟工具 " + tool.id + "（" + (tool.name || tool.id) + "）：先 sim_inspect_tools(tool_id=\"" + tool.id + "\") 查看可用操作，再按需执行 sim_call_tool。";
+
+    let instanceCardHtml = "";
+    if (!mine) {
+      instanceCardHtml =
+        '<div class="smcp-card">' +
+        '<h4><span>方式二：直连当前工具实例</span><span class="mcp-pill">未启动</span></h4>' +
+        "<p>开启你的实例后，可在此直接探测该工具暴露的全部 MCP 工具并在线调试，也能复制单实例直连地址。</p>" +
+        '<div class="tool-actions"><button type="button" class="primary" id="smcpStartBtn">开启我的实例并加载 MCP 工具</button></div>' +
+        "</div>";
+    } else if (directUrl) {
+      instanceCardHtml =
+        '<div class="smcp-card">' +
+        '<h4><span>方式二：直连当前运行实例</span><span class="mcp-pill">运行中</span></h4>' +
+        "<p>无需个人 Token，可直接把当前会话端口作为独立 Streamable HTTP MCP 接入（会话关闭后端口释放）。</p>" +
+        '<div class="smcp-url-row">' +
+        '<input id="smcpDirectUrl" readonly value="' + esc(directUrl) + '" />' +
+        '<button type="button" id="smcpCopyDirectUrl">复制 URL</button>' +
+        '<button type="button" class="primary" id="smcpCopyDirectJson">复制直连 mcp.json</button>' +
+        "</div></div>";
+    } else {
+      instanceCardHtml =
+        '<div class="smcp-card">' +
+        '<h4><span>方式二：受保护工具实例</span><span class="mcp-pill">平台鉴权代理</span></h4>' +
+        "<p>该工具启用了会话隔离密钥，外部 AI 客户端请直接通过左侧「方式一：平台统一 MCP」调用，服务端会自动补齐鉴权并续期心跳；下方仍可直接在线试调。</p>" +
+        "</div>";
+    }
+
+    panel.innerHTML =
+      '<div class="smcp-mount-bar" id="smcpMountBar">正在读取个人 MCP 动态挂载配置…</div>' +
+      '<div class="smcp-cards">' +
+      '<div class="smcp-card">' +
+      '<h4><span>方式一：平台统一 MCP（推荐 · 随模拟源自动增减函数）</span><a href="/mcp-tokens.html#serverToolsSec" style="font-size:12px;">个人 MCP 函数配置 →</a></h4>' +
+      "<p>一次配置个人 Token 到 Cursor / Antigravity / Claude：只要开启本模拟源，其全部函数会<strong>自动挂载为你的个人 MCP 一级函数</strong>（无需改配置，直接调用）；关闭实例后自动移除。</p>" +
+      '<div class="smcp-url-row">' +
+      '<input readonly value="' + esc(platformUrl) + '" />' +
+      '<button type="button" class="primary" id="smcpCopyPlatformJson">一键复制 mcp.json（含我的 Token）</button>' +
+      "</div>" +
+      '<div class="smcp-prompt-row"><button type="button" class="smcp-chip" id="smcpCopyPrompt">复制 AI 调用提示词：' + esc(tool.id) + "</button></div>" +
+      "</div>" +
+      instanceCardHtml +
+      "</div>" +
+      '<div id="smcpDebugHost"></div>';
+
+    // Load & bind per-simulator personal MCP mount toggle
+    (async function loadMountBar() {
+      const bar = $("smcpMountBar");
+      if (!bar) return;
+      try {
+        const cfg = await api("/api/mcp/me/config");
+        if (toolQuery() !== toolId || stagePref !== "mcp") return;
+        const prefs = cfg.prefs || { auto_mount_sim_tools: true, disabled_sim_tools: [], disabled_functions: [] };
+        const autoOn = prefs.auto_mount_sim_tools !== false;
+        const disabledSims = new Set(prefs.disabled_sim_tools || []);
+        const mounted = autoOn && !disabledSims.has(toolId);
+        const mountedTools = (cfg.tools || []).filter(function (t) { return t.source === "sim" && t.sim_tool_id === toolId && t.allowed; });
+        let statusText = "";
+        if (!autoOn) {
+          statusText = "你在个人 MCP 配置中关闭了「自动挂载模拟源函数」总开关";
+        } else if (!mine) {
+          statusText = mounted
+            ? "已启用动态挂载：开启本模拟源后，它的函数会自动加入你的个人 MCP"
+            : "已屏蔽本模拟源挂载（开启后也不会加入你的个人 MCP）";
+        } else {
+          statusText = mounted
+            ? "已自动挂载到你的个人 MCP（本次新增 +" + mountedTools.length + " 个一级函数，客户端刷新或自动同步后可直接调用）"
+            : "当前已暂停将本模拟源函数挂载到个人 MCP";
+        }
+        const fnPills = mounted && mountedTools.length
+          ? '<div class="smcp-fn-tags">' + mountedTools.map(function (t) { return "<code>" + esc(t.name) + "</code>"; }).join("") + "</div>"
+          : "";
+        bar.className = "smcp-mount-bar " + (mounted && mine ? "live" : mounted ? "ready" : "off");
+        bar.innerHTML =
+          '<div class="smcp-mount-main">' +
+          '<span class="smcp-mount-dot"></span>' +
+          '<div><strong>' + esc(statusText) + "</strong>" + fnPills + "</div>" +
+          "</div>" +
+          '<div class="smcp-mount-actions">' +
+          '<label class="smcp-mount-toggle"><input type="checkbox" id="smcpToggleMount"' + (mounted ? " checked" : "") + " /><span>挂载到我的 MCP</span></label>" +
+          '<a class="smcp-mount-link" href="/mcp-tokens.html#serverToolsSec">精细配置 →</a>' +
+          "</div>";
+        const cb = $("smcpToggleMount");
+        if (cb) {
+          cb.onchange = async function () {
+            cb.disabled = true;
+            try {
+              const nextAuto = cb.checked ? true : prefs.auto_mount_sim_tools !== false;
+              const nextSet = new Set(prefs.disabled_sim_tools || []);
+              if (cb.checked) nextSet.delete(toolId);
+              else nextSet.add(toolId);
+              await api("/api/mcp/me/config", {
+                method: "PUT",
+                headers: { "Content-Type": "application/json", "X-Pucaibot-Action": "manage-mcp" },
+                body: JSON.stringify({
+                  auto_mount_sim_tools: nextAuto,
+                  disabled_sim_tools: Array.from(nextSet),
+                  disabled_functions: prefs.disabled_functions || [],
+                }),
+              });
+              await loadMountBar();
+            } catch (e) {
+              alert("更新个人 MCP 配置失败：" + e.message);
+              cb.disabled = false;
+            }
+          };
+        }
+      } catch (_) {
+        bar.hidden = true;
+      }
+    })();
+
+    const copyPlat = $("smcpCopyPlatformJson");
+    if (copyPlat) copyPlat.onclick = copyPlatformMcpJson;
+    const copyPrompt = $("smcpCopyPrompt");
+    if (copyPrompt) copyPrompt.onclick = function () { copyText(promptExample, "已复制 AI 调用提示词"); };
+    const startBtn = $("smcpStartBtn");
+    if (startBtn) {
+      startBtn.onclick = async function () {
+        startBtn.disabled = true;
+        await startTool(toolId, "mcp");
+      };
+    }
+    const copyDirectUrl = $("smcpCopyDirectUrl");
+    if (copyDirectUrl) copyDirectUrl.onclick = function () { copyText(directUrl, "已复制直连 MCP URL"); };
+    const copyDirectJson = $("smcpCopyDirectJson");
+    if (copyDirectJson) {
+      copyDirectJson.onclick = function () {
+        const key = "sim-" + toolId;
+        const cfg = { mcpServers: {} };
+        cfg.mcpServers[key] = { url: directUrl };
+        copyText(JSON.stringify(cfg, null, 2), "已复制单实例直连 mcp.json");
+      };
+    }
+
+    const host = $("smcpDebugHost");
+    if (!host) return;
+    if (!mine) {
+      host.innerHTML = '<div class="smcp-empty-box">当前工具实例尚未运行。开启实例后即可在此查看该工具暴露的全部 MCP 工具清单与入参 Schema，并支持一键在线调试。</div>';
+      return;
+    }
+
+    host.innerHTML = '<div class="smcp-empty-box">正在探测当前实例的 MCP 工具清单…</div>';
+    try {
+      let info = (mcpCacheSessionId === mine.id && mcpCacheInfo) ? mcpCacheInfo : null;
+      if (!info) {
+        info = await api("/api/sim/sessions/" + encodeURIComponent(mine.id) + "/mcp-info");
+        mcpCacheSessionId = mine.id;
+        mcpCacheInfo = info;
+      }
+      if (toolQuery() !== toolId || stagePref !== "mcp") return;
+      renderMcpDebugger(host, mine, info);
+    } catch (err) {
+      host.innerHTML = '<div class="smcp-empty-box">读取实例 MCP 信息失败：' + esc(err.message) + "</div>";
+    }
+  }
+
+  function renderMcpDebugger(host, mine, info) {
+    const tools = (info && info.tools) || [];
+    const prompts = (info && info.sample_prompts) || [];
+    const promptBar = prompts.length
+      ? '<div class="smcp-prompt-row" style="margin:0 0 12px;">' + prompts.map(function (p) {
+          return '<button type="button" class="smcp-chip" data-sample-prompt="' + esc(p) + '">' + esc(p) + "</button>";
+        }).join("") + "</div>"
+      : "";
+    host.innerHTML =
+      promptBar +
+      '<div class="smcp-debug">' +
+      '<div class="smcp-card"><h4><span>实例 MCP 工具清单</span><span class="mcp-pill">' + tools.length + ' 个</span></h4><div class="smcp-tool-list" id="smcpToolList"></div></div>' +
+      '<div class="smcp-card">' +
+      '<h4><span id="smcpSelName">请选择左侧工具</span><button type="button" class="primary" id="smcpRunBtn" disabled>在线调用测试</button></h4>' +
+      '<p id="smcpSelDesc">点击左侧任意工具自动填充默认入参 JSON，实时通过 JSON-RPC 2.0 调试。</p>' +
+      '<textarea class="smcp-args" id="smcpArgs" spellcheck="false">{}</textarea>' +
+      '<pre class="smcp-out" id="smcpOut">等待调用…</pre>' +
+      "</div></div>";
+
+    host.querySelectorAll("[data-sample-prompt]").forEach(function (btn) {
+      btn.onclick = function () { copyText(btn.getAttribute("data-sample-prompt") || "", "已复制示例指令"); };
+    });
+
+    const listEl = $("smcpToolList");
+    const runBtn = $("smcpRunBtn");
+    mcpSelectedTool = null;
+
+    function pick(t, btn) {
+      mcpSelectedTool = t;
+      listEl.querySelectorAll(".smcp-tool-btn").forEach(function (el) { el.classList.remove("active"); });
+      if (btn) btn.classList.add("active");
+      $("smcpSelName").textContent = t.name;
+      $("smcpSelDesc").textContent = t.description || "";
+      $("smcpArgs").value = JSON.stringify(t.sampleArgs || {}, null, 2);
+      runBtn.disabled = false;
+    }
+
+    tools.forEach(function (t, idx) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "smcp-tool-btn";
+      btn.innerHTML = '<div class="tname">' + esc(t.name) + '</div><div class="tdesc">' + esc(t.description || "") + "</div>";
+      btn.onclick = function () { pick(t, btn); };
+      listEl.appendChild(btn);
+      if (idx === 0) pick(t, btn);
+    });
+
+    if (runBtn) {
+      runBtn.onclick = async function () {
+        if (!mcpSelectedTool) return;
+        let args = {};
+        try {
+          const raw = ($("smcpArgs").value || "").trim();
+          args = raw ? JSON.parse(raw) : {};
+        } catch (err) {
+          alert("入参不是合法 JSON：" + err.message);
+          return;
+        }
+        runBtn.disabled = true;
+        $("smcpOut").textContent = "调用中…";
+        try {
+          const data = await api("/api/sim/sessions/" + encodeURIComponent(mine.id) + "/mcp", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              jsonrpc: "2.0",
+              id: Date.now(),
+              method: "tools/call",
+              params: { name: mcpSelectedTool.name, arguments: args },
+            }),
+          });
+          $("smcpOut").textContent = JSON.stringify(data, null, 2);
+        } catch (err) {
+          $("smcpOut").textContent = "调用失败：" + err.message;
+        } finally {
+          runBtn.disabled = false;
+        }
+      };
+    }
+  }
+
   function applyStage() {
-    // author:AI_orion 工具未开启时直接预览关联 HTML；两边都有时用切换条
+    // author:AI_orion 支持工具界面 / MCP 接入与调试 / 文档预览三态切换
     const frame = $("simFrame");
     const empty = $("simEmpty");
+    const mcpPanel = $("simMcpPanel");
     const stage = document.querySelector(".stage");
     if (!frame || !empty) return;
     if (!toolQuery()) {
       if (stage) stage.style.display = "none";
+      if (mcpPanel) mcpPanel.hidden = true;
       renderStageBar("", false, false);
       return;
     }
@@ -608,6 +913,17 @@
     if (mode === "off") mode = hasTool ? "tool" : "empty";
     else if (!mode) mode = hasTool ? "tool" : hasDoc ? "doc" : "empty";
     renderStageBar(mode, hasTool, hasDoc);
+    if (mode === "mcp") {
+      frame.style.display = "none";
+      empty.style.display = "none";
+      setStageWait(false);
+      if (mcpPanel) {
+        mcpPanel.hidden = false;
+        renderMcpPanel(toolQuery(), mySession(overview, toolQuery()));
+      }
+      return;
+    }
+    if (mcpPanel) mcpPanel.hidden = true;
     if (mode === "doc" && doc) {
       setFrame(doc.preview_url);
       empty.textContent = "";
@@ -625,7 +941,7 @@
     }
     empty.textContent = stagePref === "off"
       ? "预览已关闭。可再次点击关联文档的「预览」，或开启工具。"
-      : "点击「开启我的实例」后，操作界面会显示在这里。";
+      : "点击「开启我的实例」后，操作界面会显示在这里；也可以直接切到上方「MCP 接入与调试」查看 AI 接入方式。";
   }
 
   function renderLinkedDocs() {
@@ -868,7 +1184,7 @@
     syncToolStage();
   }
 
-  async function startTool(toolId) {
+  async function startTool(toolId, nextStage) {
     try {
       const data = await api("/api/sim/sessions", {
         method: "POST",
@@ -876,7 +1192,9 @@
         body: JSON.stringify({ tool_id: toolId }),
       });
       const session = data.session || {};
-      stagePref = "tool";
+      mcpCacheSessionId = "";
+      mcpCacheInfo = null;
+      stagePref = nextStage || "tool";
       toolFrameUrl = session.access_url || "";
       applyStage();
       await refresh();
@@ -892,6 +1210,8 @@
     try {
       await api("/api/sim/sessions/" + encodeURIComponent(sessionId), { method: "DELETE" });
       if (sessionId === mineSessionId) {
+        mcpCacheSessionId = "";
+        mcpCacheInfo = null;
         stagePref = "";
         toolFrameUrl = "";
         applyStage();

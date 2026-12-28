@@ -293,6 +293,13 @@ class Store:
                 created_at {ts_type} NOT NULL
             )""",
             "CREATE INDEX IF NOT EXISTS idx_mcp_audit_time ON {prefix}mcp_audit_logs(created_at)",
+            f"""CREATE TABLE IF NOT EXISTS {{prefix}}mcp_user_prefs (
+                user_id text PRIMARY KEY,
+                auto_mount_sim_tools {bool_type} NOT NULL DEFAULT {bool_true},
+                disabled_sim_tools_json text NOT NULL DEFAULT '[]',
+                disabled_functions_json text NOT NULL DEFAULT '[]',
+                updated_at {ts_type} NOT NULL
+            )""",
         ]
         for stmt in stmts:
             db.run(stmt)
@@ -594,6 +601,90 @@ class Store:
             return perm_map["*"]
         return role == "admin" or default_allow
 
+    @staticmethod
+    def _parse_user_prefs(row: dict[str, Any] | None) -> dict[str, Any]:
+        if not row:
+            return {
+                "auto_mount_sim_tools": True,
+                "disabled_sim_tools": [],
+                "disabled_functions": [],
+                "updated_at": None,
+            }
+        try:
+            disabled_sims = json.loads(row.get("disabled_sim_tools_json") or "[]")
+            if not isinstance(disabled_sims, list):
+                disabled_sims = []
+        except ValueError:
+            disabled_sims = []
+        try:
+            disabled_funcs = json.loads(row.get("disabled_functions_json") or "[]")
+            if not isinstance(disabled_funcs, list):
+                disabled_funcs = []
+        except ValueError:
+            disabled_funcs = []
+        return {
+            "auto_mount_sim_tools": bool(row.get("auto_mount_sim_tools", True)),
+            "disabled_sim_tools": sorted({str(x).strip() for x in disabled_sims if str(x).strip()}),
+            "disabled_functions": sorted({str(x).strip() for x in disabled_funcs if str(x).strip()}),
+            "updated_at": _to_iso(row.get("updated_at")),
+        }
+
+    def get_user_prefs(self, uid: str) -> dict[str, Any]:
+        with self._connect() as db:
+            row = db.fetchone(
+                "SELECT user_id, auto_mount_sim_tools, disabled_sim_tools_json, disabled_functions_json, updated_at "
+                "FROM {prefix}mcp_user_prefs WHERE user_id=%s",
+                (str(uid),),
+            )
+        return self._parse_user_prefs(row)
+
+    def set_user_prefs(
+        self,
+        uid: str,
+        *,
+        auto_mount_sim_tools: bool | None = None,
+        disabled_sim_tools: list[str] | None = None,
+        disabled_functions: list[str] | None = None,
+    ) -> dict[str, Any]:
+        current = self.get_user_prefs(uid)
+        auto_mount = current["auto_mount_sim_tools"] if auto_mount_sim_tools is None else bool(auto_mount_sim_tools)
+        sim_list = (
+            current["disabled_sim_tools"]
+            if disabled_sim_tools is None
+            else sorted({str(x).strip()[:128] for x in disabled_sim_tools if str(x).strip()})[:200]
+        )
+        func_list = (
+            current["disabled_functions"]
+            if disabled_functions is None
+            else sorted({str(x).strip()[:160] for x in disabled_functions if str(x).strip()})[:500]
+        )
+        now = _now_iso()
+        with self._connect() as db:
+            auto_db = auto_mount if db.is_pg else (1 if auto_mount else 0)
+            db.run(
+                "INSERT INTO {prefix}mcp_user_prefs("
+                "user_id, auto_mount_sim_tools, disabled_sim_tools_json, disabled_functions_json, updated_at"
+                ") VALUES(%s,%s,%s,%s,%s) "
+                "ON CONFLICT(user_id) DO UPDATE SET "
+                "auto_mount_sim_tools=excluded.auto_mount_sim_tools, "
+                "disabled_sim_tools_json=excluded.disabled_sim_tools_json, "
+                "disabled_functions_json=excluded.disabled_functions_json, "
+                "updated_at=excluded.updated_at",
+                (
+                    str(uid),
+                    auto_db,
+                    json.dumps(sim_list, ensure_ascii=False),
+                    json.dumps(func_list, ensure_ascii=False),
+                    now,
+                ),
+            )
+        return {
+            "auto_mount_sim_tools": auto_mount,
+            "disabled_sim_tools": sim_list,
+            "disabled_functions": func_list,
+            "updated_at": now,
+        }
+
     def me_snapshot(self, uid: str, *, is_admin: bool = False) -> dict[str, Any]:
         """Single-connection snapshot for /api/mcp/me (fast over remote PostgreSQL)."""
         with self._connect() as db:
@@ -607,6 +698,11 @@ class Store:
                 "SELECT tool_name, granted FROM {prefix}mcp_tool_permissions WHERE user_id=%s AND action='call'",
                 (str(uid),),
             )
+            prefs_row = db.fetchone(
+                "SELECT user_id, auto_mount_sim_tools, disabled_sim_tools_json, disabled_functions_json, updated_at "
+                "FROM {prefix}mcp_user_prefs WHERE user_id=%s",
+                (str(uid),),
+            )
             total_active = None
             if is_admin:
                 all_active = db.fetchall(
@@ -618,6 +714,7 @@ class Store:
         return {
             "my_tokens": my_tokens,
             "perm_map": perm_map,
+            "prefs": self._parse_user_prefs(prefs_row),
             "total_active": total_active,
         }
 

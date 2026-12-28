@@ -9,8 +9,8 @@
 <link rel="icon" type="image/png" href="/favicon.png" />
 <link rel="stylesheet" href="/css/app.css" />
 <link rel="stylesheet" href="/css/shell.css" />
-<link rel="stylesheet" href="/css/mcp.css?v=2" />
-<script src="/mcp-tokens.js?v=2" defer></script>
+<link rel="stylesheet" href="/css/mcp.css?v=3" />
+<script src="/mcp-tokens.js?v=3" defer></script>
 </head>
 <body class="app-shell" data-nav="mcp-tokens">
 <script src="/js/shell.js"></script>
@@ -175,14 +175,50 @@
       </div>
     </section>
 
-    <section class="ui-panel">
+    <section class="ui-panel" id="serverToolsSec">
       <header class="ui-card-head">
-        <h2>当前对外提供的 MCP 工具</h2>
-        <span class="hint">外部客户端连上本工作台 <code>/mcp</code> 后可发现和调用以下工具。</span>
+        <div>
+          <h2>我的 MCP 函数配置（含模拟源动态挂载）</h2>
+          <span class="hint">自己开启模拟源后，对应模拟源的函数会自动增加到你的个人 MCP 中；可按总开关、单个模拟源或单个函数精细配置。</span>
+        </div>
+        <div class="spacer"></div>
+        <div class="ui-toolbar">
+          <button class="ui-btn ui-btn-sm" id="btnRefreshServerTools" type="button">刷新函数列表</button>
+          <a class="ui-btn ui-btn-sm" href="/sim.html">去开启模拟源 →</a>
+        </div>
       </header>
       <div class="ui-card-body">
-        <div class="mcp-tools-grid" id="serverToolsGrid">
-          <p class="muted">正在加载工具清单…</p>
+        <div class="mcp-cfg-bar">
+          <label class="mcp-switch-label" title="开启后，你当前运行的每个模拟源都会自动把它的 MCP 函数挂载为个人 MCP 的一级函数">
+            <input type="checkbox" id="cfgAutoMountSim" checked />
+            <span class="mcp-switch-track"></span>
+            <span class="mcp-switch-text">
+              <strong>自动挂载我开启的模拟源函数</strong>
+              <small>开启自己的模拟源时自动增加函数，关闭模拟源时自动移除，仅对你自己的 MCP Token 生效</small>
+            </span>
+          </label>
+          <div class="mcp-cfg-summary" id="cfgToolsSummary"></div>
+        </div>
+        <p class="mcp-inline-msg" id="mcpConfigMsg" aria-live="polite" style="margin:8px 0 12px"></p>
+
+        <div class="mcp-cfg-block">
+          <div class="mcp-cfg-block-head">
+            <h3>我当前运行中的模拟源函数（动态增加）</h3>
+            <span class="mcp-pill accent" id="badgeRunningSimFuncs">0 个函数</span>
+          </div>
+          <div id="serverSimToolsHost">
+            <p class="muted">正在探测你运行中的模拟源…</p>
+          </div>
+        </div>
+
+        <div class="mcp-cfg-block" style="margin-top:18px">
+          <div class="mcp-cfg-block-head">
+            <h3>平台内置与模拟编排函数</h3>
+            <span class="mcp-pill" id="badgePlatformFuncs">0 个函数</span>
+          </div>
+          <div class="mcp-tools-grid" id="serverToolsGrid">
+            <p class="muted">正在加载工具清单…</p>
+          </div>
         </div>
       </div>
     </section>
