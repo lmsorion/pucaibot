@@ -313,7 +313,8 @@ def _invoke_instance_mcp(row: dict[str, Any], mcp_tool: str, arguments: dict[str
     if row.get("tool_access_key"):
         headers["X-Sim-Tool-Access"] = str(row["tool_access_key"])
     url = f"http://{_sim_worker_host()}:{port}/mcp"
-    with httpx.Client(timeout=90.0, trust_env=False) as client:
+    call_timeout = 240.0 if mcp_tool == "poc_run_script" else 90.0
+    with httpx.Client(timeout=call_timeout, trust_env=False) as client:
         resp = client.post(
             url,
             headers=headers,

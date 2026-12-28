@@ -946,7 +946,8 @@ def _handle_rpc_message(request: Request, r: dict[str, Any], message: Any) -> tu
         server = str(params.get("server") or "")
         if not server and matched_tool:
             server = str(matched_tool.get("server") or "")
-        timeout_seconds = float(params.get("timeout_seconds", 45))
+        default_timeout = 240 if name in {"poc_run_script", "sim_call_tool"} else 60
+        timeout_seconds = float(params.get("timeout_seconds", default_timeout))
         result = backend.call(r, name, arguments, server, timeout_seconds)
         if name in {"sim_start_session", "sim_stop_session"} and result.get("ok"):
             _notify_tools_list_changed(r["user_id"])
